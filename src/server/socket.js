@@ -1,6 +1,7 @@
+import apiOrigin from "./apiOrigin";
 import { io } from "socket.io-client";
 
-const socket = io("/", {
+const socket = io("http://localhost:8001", {
   transports: ["websocket", "polling"],
   reconnectionAttempts: 5,
   reconnectionDelay: 2000,

@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useCallback } from "react";
 import Box from "@mui/material/Box";
 import { IconButton, Tooltip, Typography } from "@mui/material";
-import SyncIcon from "@mui/icons-material/Sync";
+import SapReviews from "./SapReviews";
+import SapControls from "./SapControls";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SearchIcon from "@mui/icons-material/Search";
@@ -141,7 +142,6 @@ function SyncWithSO() {
     salesOrders = [],
     sync,
     lastSync,
-    syncProgress,
     isSyncing,
     refetch,
   } = SalesOrderAll();
@@ -163,8 +163,12 @@ function SyncWithSO() {
 
   // Derived stats
   const stats = useMemo(() => {
-    const active = salesOrders.filter((r) => r.status !== 0).length;
-    const cancelled = salesOrders.filter((r) => r.status === 0).length;
+    const active = salesOrders.filter(
+      (r) => r.status !== 0 && !r.sap_cancelled,
+    ).length;
+    const cancelled = salesOrders.filter(
+      (r) => r.status === 0 || r.sap_cancelled,
+    ).length;
     const totalQty = salesOrders.reduce(
       (s, r) => s + (Number(r.item_quantity) || 0),
       0,
@@ -178,8 +182,8 @@ function SyncWithSO() {
     return salesOrders.filter((r) => {
       const matchStatus =
         filterStatus === "all" ||
-        (filterStatus === "active" && r.status !== 0) ||
-        (filterStatus === "cancel" && r.status === 0);
+        (filterStatus === "active" && r.status !== 0 && !r.sap_cancelled) ||
+        (filterStatus === "cancel" && (r.status === 0 || r.sap_cancelled));
       const matchQ =
         !q ||
         String(r.saleorder_no ?? "")
@@ -225,6 +229,8 @@ function SyncWithSO() {
             borderBottom: "0.5px solid #e5e7eb",
             px: "28px",
             py: "20px",
+            flexWrap: "wrap",
+            gap: 2,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -251,7 +257,7 @@ function SyncWithSO() {
             >
               {lastSync && (
                 <Typography sx={{ fontSize: "14px", color: "#9ca3af" }}>
-                  Last sync: {formatDateTime(lastSync)}
+                  Last SAP data change: {formatDateTime(lastSync)}
                 </Typography>
               )}
               <Box
@@ -268,43 +274,10 @@ function SyncWithSO() {
             </Box>
           </Box>
 
-          <Box
-            component="button"
-            onClick={sync}
-            disabled={isSyncing}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              px: "18px",
-              py: "9px",
-              borderRadius: "8px",
-              border: "0.5px solid #d1d5db",
-              background: "white",
-              color: "#374151",
-              fontSize: "14px",
-              fontWeight: 500,
-              cursor: isSyncing ? "not-allowed" : "pointer",
-              fontFamily: "inherit",
-              opacity: isSyncing ? 0.7 : 1,
-              transition: "all 0.15s ease",
-              "&:hover": { background: "#f9fafb", borderColor: "#9ca3af" },
-            }}
-          >
-            <SyncIcon
-              sx={{
-                fontSize: 16,
-                animation: isSyncing ? "spin 1s linear infinite" : "none",
-                "@keyframes spin": {
-                  from: { transform: "rotate(0deg)" },
-                  to: { transform: "rotate(360deg)" },
-                },
-              }}
-            />
-            {isSyncing ? `Syncing… ${syncProgress}%` : "Sync with SO"}
-          </Box>
+          <SapControls sync={sync} busy={isSyncing} />
         </Box>
 
+        <SapReviews />
         {/* Stats Row */}
         <Box sx={{ display: "flex", gap: "12px", px: "28px", pt: "20px" }}>
           <StatCard
@@ -456,7 +429,7 @@ function SyncWithSO() {
                   </Box>
                 ) : (
                   filtered.map((row, idx) => {
-                    const isActive = row.status !== 0;
+                    const isActive = row.status !== 0 && !row.sap_cancelled;
 
                     return (
                       <Box
@@ -632,7 +605,13 @@ function SyncWithSO() {
                             verticalAlign: "middle",
                           }}
                         >
-                          <StatusChip status={row.status} />
+                          {row.sap_cancelled ? (
+                            <Typography color="error" variant="caption">
+                              SAP cancelled
+                            </Typography>
+                          ) : (
+                            <StatusChip status={row.status} />
+                          )}
                         </Box>
 
                         {/* Actions */}
