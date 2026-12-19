@@ -1,0 +1,235 @@
+.so-customers {
+  background: #f2f6fa;
+  color: #192b41;
+  padding: 24px;
+  min-height: calc(100vh - 77px);
+  font:
+    14px "Geist Variable",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.so-customers h1,
+.so-customers h2 {
+  margin: 0;
+  font-weight: 700;
+  font-family: inherit;
+  font-size: 25px;
+  color: inherit;
+}
+.so-customers h2 {
+  font-size: 17px;
+  margin-right: auto;
+}
+.so-customers small {
+  display: block;
+  color: #60758c;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.so-head,
+.so-summary,
+.so-bar,
+.so-summary > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.so-customers .MuiButton-root {
+  text-transform: none;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 35px;
+  border-radius: 6px;
+}
+.so-customers .MuiButton-outlined,
+.so-customers .MuiOutlinedInput-root {
+  background: white;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.so-summary,
+.so-group {
+  background: white;
+  border: 1px solid #dce5ed;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.so-summary {
+  padding: 17px 20px;
+  margin-top: 20px;
+  color: #60758c;
+}
+.so-summary b {
+  font-size: 18px;
+  color: #192b41;
+}
+.so-summary svg,
+.so-expand svg {
+  color: #0072bc;
+  font-size: 21px;
+}
+.so-summary span:last-child svg {
+  color: #bc7609;
+}
+.so-tools {
+  margin: 19px 0 14px;
+}
+.so-tools > .MuiTextField-root:first-of-type {
+  width: 290px;
+  max-width: 100%;
+}
+.so-group {
+  margin-bottom: 11px;
+}
+.so-group.opened {
+  border-color: #a2c9e6;
+}
+.so-group.opened .so-bar,
+.so-bar:hover {
+  background: #f7fbff;
+}
+.so-bar {
+  padding: 0 16px;
+  flex-wrap: nowrap;
+}
+.so-bar > .MuiButton-root {
+  min-width: 102px;
+}
+.so-customers button:not(.MuiButtonBase-root) {
+  cursor: pointer;
+  font-family: inherit;
+}
+.so-expand {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 20px 38px 1fr 80px 118px 108px;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 0;
+  min-height: 72px;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.so-avatar {
+  display: grid;
+  place-items: center;
+  color: #0072bc;
+  background: #e6f4ff;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.so-tag {
+  display: inline-block;
+  color: #087957;
+  background: #e2f6ed;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  white-space: nowrap;
+}
+.so-tag.review {
+  background: #fff1d6;
+  color: #925600;
+}
+.so-tag.off {
+  background: #fbe8e7;
+  color: #a63230;
+}
+.so-lines {
+  overflow: auto;
+  border-top: 1px solid #e1e9f2;
+}
+.so-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.so-lines th,
+.so-lines td {
+  padding: 11px 13px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e8edf4;
+}
+.so-lines th {
+  background: #f6f8fb;
+  color: #566b82;
+  font-size: 12px;
+}
+.so-lines td:nth-child(4) {
+  white-space: normal;
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+.so-lines td:nth-child(5),
+.so-lines th:nth-child(5) {
+  text-align: right;
+}
+.so-link,
+.so-delete {
+  border: none;
+  background: transparent;
+  color: #0072bc;
+  padding: 0;
+  font-weight: 600;
+}
+.so-delete {
+  color: #a63230;
+}
+.so-delete:disabled {
+  opacity: 0.3;
+}
+@media (max-width: 1200px) {
+  .so-customers {
+    padding: 14px;
+  }
+  .so-expand {
+    grid-template-columns: 20px 1fr 65px 88px 98px;
+  }
+  .so-avatar {
+    display: none;
+  }
+}
+@media (max-width: 910px) {
+  .so-bar {
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  .so-expand {
+    grid-template-columns: 20px 1fr 1fr;
+    min-width: 100%;
+    padding: 5px 0;
+    gap: 6px;
+  }
+  .so-expand > span:nth-child(3) {
+    grid-column: 2/4;
+  }
+  .so-expand > span:nth-child(4) {
+    grid-column: 2;
+  }
+  .so-expand > span:last-child {
+    grid-column: 2/4;
+  }
+  .so-tools h2 {
+    width: 100%;
+  }
+  .so-summary {
+    padding: 10px;
+  }
+  .so-summary > span {
+    gap: 4px;
+  }
+}
