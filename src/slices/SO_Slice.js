@@ -15,6 +15,16 @@ export const SO_Slice = createSlice({
       state.loading = false;
       state.error = null;
     },
+    patchSO: (state,{payload:{ids,rows}})=>{
+      const changed=new Set(ids);
+      const incoming=new Map(rows.map(row=>[row.unique_id,row]));
+      state.getSO=state.getSO.flatMap(row=>{
+        if(!changed.has(row.unique_id)) return [row];
+        const updated=incoming.get(row.unique_id);
+        incoming.delete(row.unique_id);
+        return updated ? [updated] : [];
+      }).concat([...incoming.values()]);
+    },
     setSOError: (state, { payload }) => {
       state.loading = false;
       state.error = payload;
@@ -29,7 +39,7 @@ export const SO_Slice = createSlice({
   },
 });
 
-export const { setSO, setSOError, clearSOError, setSOLoading } =
+export const { patchSO, setSO, setSOError, clearSOError, setSOLoading } =
   SO_Slice.actions;
 
 export default SO_Slice.reducer;

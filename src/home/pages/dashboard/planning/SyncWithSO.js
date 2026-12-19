@@ -1,12 +1,12 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useCallback } from "react";
 import Box from "@mui/material/Box";
-import { IconButton, Tooltip, Typography } from "@mui/material";
+import { IconButton, Tooltip, Typography, TablePagination, LinearProgress, Alert, Button } from "@mui/material";
 import SapReviews from "./SapReviews";
 import SapControls from "./SapControls";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SearchIcon from "@mui/icons-material/Search";
-import { SalesOrderAll } from "../../../../API/Salesorder";
+import useOrderPage from "../../../../API/useOrderPage";
 import server from "../../../../server/server";
 
 // Helpers
@@ -138,16 +138,8 @@ const FilterPill = ({ label, active, onClick }) => (
 
 // Main Component
 function SyncWithSO() {
-  const {
-    salesOrders = [],
-    sync,
-    lastSync,
-    isSyncing,
-    refetch,
-  } = SalesOrderAll();
-
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
+  const { filtered,stats,matched,page,size,setPage,setSize,search,setSearch,
+    filterStatus,setFilterStatus,sync,lastSync,isSyncing,refetch,loading,error }=useOrderPage();
 
   const handleDeleteSO = useCallback(
     async (id) => {
@@ -160,41 +152,6 @@ function SyncWithSO() {
     },
     [refetch],
   );
-
-  // Derived stats
-  const stats = useMemo(() => {
-    const active = salesOrders.filter(
-      (r) => r.status !== 0 && !r.sap_cancelled,
-    ).length;
-    const cancelled = salesOrders.filter(
-      (r) => r.status === 0 || r.sap_cancelled,
-    ).length;
-    const totalQty = salesOrders.reduce(
-      (s, r) => s + (Number(r.item_quantity) || 0),
-      0,
-    );
-    return { total: salesOrders.length, active, cancelled, totalQty };
-  }, [salesOrders]);
-
-  // Filtered rows
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return salesOrders.filter((r) => {
-      const matchStatus =
-        filterStatus === "all" ||
-        (filterStatus === "active" && r.status !== 0 && !r.sap_cancelled) ||
-        (filterStatus === "cancel" && (r.status === 0 || r.sap_cancelled));
-      const matchQ =
-        !q ||
-        String(r.saleorder_no ?? "")
-          .toLowerCase()
-          .includes(q) ||
-        String(r.customer_name ?? "")
-          .toLowerCase()
-          .includes(q);
-      return matchStatus && matchQ;
-    });
-  }, [salesOrders, search, filterStatus]);
 
   // Column definitions
   const columns = [
@@ -229,8 +186,7 @@ function SyncWithSO() {
             borderBottom: "0.5px solid #e5e7eb",
             px: "28px",
             py: "20px",
-            flexWrap: "wrap",
-            gap: 2,
+            flexWrap: "wrap", gap: 2,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -269,7 +225,7 @@ function SyncWithSO() {
                 }}
               />
               <Typography sx={{ fontSize: "14px", color: "#9ca3af" }}>
-                {salesOrders.length} records
+                {stats.total} records
               </Typography>
             </Box>
           </Box>
@@ -333,7 +289,7 @@ function SyncWithSO() {
                 component="input"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search orders…"
+                maxLength={120} placeholder="SO number or customer…"
                 sx={{
                   border: "none",
                   outline: "none",
@@ -367,13 +323,15 @@ function SyncWithSO() {
             </Box>
           </Box>
 
+          {error && <Alert severity="error" action={<Button onClick={refetch}>Retry</Button>}>{error}</Alert>}
+          {loading && <LinearProgress aria-label="Fetching sales orders" />}
           {/* Table */}
           <Box
             sx={{
               background: "white",
               border: "0.5px solid #e5e7eb",
               borderRadius: "12px",
-              overflow: "hidden",
+              overflowX: "auto",
             }}
           >
             <Box
@@ -424,7 +382,7 @@ function SyncWithSO() {
                         fontSize: "14px",
                       }}
                     >
-                      No records found
+                      {loading ? "Loading orders…" : "No records found"}
                     </Box>
                   </Box>
                 ) : (
@@ -605,13 +563,7 @@ function SyncWithSO() {
                             verticalAlign: "middle",
                           }}
                         >
-                          {row.sap_cancelled ? (
-                            <Typography color="error" variant="caption">
-                              SAP cancelled
-                            </Typography>
-                          ) : (
-                            <StatusChip status={row.status} />
-                          )}
+                          {row.sap_cancelled ? <Typography color="error" variant="caption">SAP cancelled</Typography> : <StatusChip status={row.status} />}
                         </Box>
 
                         {/* Actions */}
@@ -675,19 +627,9 @@ function SyncWithSO() {
             </Box>
           </Box>
 
-          {/* Footer */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mt: "12px",
-            }}
-          >
-            <Typography sx={{ fontSize: "12px", color: "#9ca3af" }}>
-              Showing {filtered.length} of {salesOrders.length} records
-            </Typography>
-          </Box>
+          <TablePagination component="div" count={matched} page={Math.min(page-1,Math.max(0,Math.ceil(matched/size)-1))}
+            rowsPerPage={size} rowsPerPageOptions={[10,25,50,100]} showFirstButton showLastButton
+            onPageChange={(_,n)=>setPage(n+1)} onRowsPerPageChange={e=>setSize(Number(e.target.value))} />
         </Box>
       </Box>
     </>

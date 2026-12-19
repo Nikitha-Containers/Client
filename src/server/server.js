@@ -2,8 +2,8 @@ import apiOrigin from "./apiOrigin";
 import axios from "axios";
 
 const server = axios.create({
-  imageURL: "http://localhost:8001",
-  baseURL: "http://localhost:8001",
+  imageURL: apiOrigin,
+  baseURL: apiOrigin,
 });
 
 server.interceptors.request.use((config) => {
