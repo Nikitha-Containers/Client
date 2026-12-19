@@ -1,639 +1,394 @@
-import React, { useCallback } from "react";
-import Box from "@mui/material/Box";
-import { IconButton, Tooltip, Typography, TablePagination, LinearProgress, Alert, Button } from "@mui/material";
-import SapReviews from "./SapReviews";
-import SapControls from "./SapControls";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import SearchIcon from "@mui/icons-material/Search";
-import useOrderPage from "../../../../API/useOrderPage";
+import React, { useEffect, useState, useRef } from "react";
+import {
+  Button,
+  TextField,
+  MenuItem,
+  TablePagination,
+  LinearProgress,
+  Alert,
+  Dialog,
+  DialogActions,
+  DialogTitle,
+  DialogContent,
+} from "@mui/material";
+import {
+  PeopleOutline,
+  AssignmentOutlined,
+  Inventory2Outlined,
+  WarningAmber,
+  ExpandMore,
+  ChevronRight,
+  Search,
+  DeleteOutline,
+} from "@mui/icons-material";
+import { toast } from "react-toastify";
 import server from "../../../../server/server";
+import useOrderPage from "../../../../API/useOrderPage";
+import SapControls from "./SapControls";
+import SapReviews from "./SapReviews";
+import "./customerOrders.css";
 
-// Helpers
-const formatDate = (value) => {
-  if (!value) return "—";
-  const date = new Date(value?.$date || value);
-  if (isNaN(date)) return "—";
-  const [y, m, d] = date.toISOString().split("T")[0].split("-");
-  return `${d}/${m}/${y}`;
-};
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+const date = (v) =>
+  v
+    ? new Date(v).toLocaleDateString("en-GB", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
 
-const formatDateTime = (value) => {
-  if (!value) return "";
-  const date = new Date(value);
-  const d = String(date.getDate()).padStart(2, "0");
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const y = date.getFullYear();
-  const h = date.getHours();
-  const min = String(date.getMinutes()).padStart(2, "0");
-  const ampm = h >= 12 ? "PM" : "AM";
-  const fh = h % 12 || 12;
-  return `${d}-${m}-${y}  ${fh}:${min} ${ampm}`;
-};
-
-// Sub-components
-
-const StatusChip = ({ status }) => {
-  const isActive = status === 1;
-  return (
-    <Box
-      sx={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "5px",
-        px: "9px",
-        py: "3px",
-        borderRadius: "20px",
-        fontSize: "14px",
-        fontWeight: 500,
-        letterSpacing: "0.2px",
-        background: isActive ? "#EAF3DE" : "#FCEBEB",
-        color: isActive ? "#27500A" : "#501313",
-      }}
-    >
-      <Box
-        sx={{
-          width: 5,
-          height: 5,
-          borderRadius: "50%",
-          background: isActive ? "#639922" : "#E24B4A",
-          flexShrink: 0,
-        }}
-      />
-      {isActive ? "Active" : "Cancelled"}
-    </Box>
-  );
-};
-
-const StatCard = ({ label, value, sub, highlight }) => (
-  <Box
-    sx={{
-      background: highlight ? "#EAF3DE" : "white",
-      border: `0.5px solid ${highlight ? "#C0DD97" : "#e5e7eb"}`,
-      borderRadius: "12px",
-      p: "14px 16px",
-      flex: 1,
-    }}
-  >
-    <Typography
-      sx={{
-        fontSize: "14px",
-        fontWeight: 500,
-        textTransform: "uppercase",
-        letterSpacing: "0.5px",
-        color: highlight ? "#3B6D11" : "#6b7280",
-        mb: "6px",
-      }}
-    >
-      {label}
-    </Typography>
-    <Typography
-      sx={{
-        fontSize: "22px",
-        fontWeight: 600,
-        letterSpacing: "-0.5px",
-        fontFamily: "'DM Mono', monospace",
-        color: highlight ? "#27500A" : "#111827",
-      }}
-    >
-      {value}
-    </Typography>
-    <Typography
-      sx={{
-        fontSize: "14px",
-        color: highlight ? "#3B6D11" : "#9ca3af",
-        mt: "2px",
-      }}
-    >
-      {sub}
-    </Typography>
-  </Box>
-);
-
-const FilterPill = ({ label, active, onClick }) => (
-  <Box
-    component="button"
-    onClick={onClick}
-    sx={{
-      fontSize: "14px",
-      fontWeight: 500,
-      px: "12px",
-      py: "5px",
-      borderRadius: "20px",
-      border: "0.5px solid",
-      borderColor: active ? "#111827" : "#d1d5db",
-      background: active ? "#111827" : "white",
-      color: active ? "white" : "#6b7280",
-      cursor: "pointer",
-      transition: "all 0.1s ease",
-      fontFamily: "inherit",
-      "&:hover": {
-        background: active ? "#111827" : "#f9fafb",
-      },
-    }}
-  >
-    {label}
-  </Box>
-);
-
-// Main Component
-function SyncWithSO() {
-  const { filtered,stats,matched,page,size,setPage,setSize,search,setSearch,
-    filterStatus,setFilterStatus,sync,lastSync,isSyncing,refetch,loading,error }=useOrderPage();
-
-  const handleDeleteSO = useCallback(
-    async (id) => {
-      try {
-        await server.put(`/salesorder/${id}`, { status: 0 });
-        refetch();
-      } catch (error) {
-        console.error("Error cancelling SO", error);
-      }
-    },
-    [refetch],
-  );
-
-  // Column definitions
-  const columns = [
-    { label: "SO No", key: "saleorder_no", width: "110px" },
-    { label: "Date", key: "posting_date", width: "90px" },
-    { label: "Customer", key: "customer_name", width: "220px" },
-    { label: "Size / Description", key: "item_description", width: "200px" },
-    { label: "Qty", key: "item_quantity", width: "70px" },
-    { label: "Start Date", key: "posting_date_start", width: "90px" },
-    { label: "End Date", key: "due_date", width: "90px" },
-    { label: "Status", key: "status", width: "100px" },
-    { label: "Actions", key: "actions", width: "80px" },
-  ];
-
-  return (
-    <>
-      {/* Google Fonts */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
-        .so-root * { font-family: 'DM Sans', sans-serif; box-sizing: border-box; }
-        .so-table-row:hover td { background: #f9fafb !important; }
-      `}</style>
-
-      <Box
-        className="so-root"
-        sx={{ background: "#f3f4f6", minHeight: "100vh", pb: 4 }}
+function Lines({ group, snapshot, show, cancel }) {
+  const [page, setPage] = useState(0);
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const index = Math.min(page, Math.max(0, Math.ceil(group.lines / 25) - 1));
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setRows(null);
+    setFailed(false);
+    const params = { ...snapshot.filters, key: group.key, page: index + 1 };
+    server
+      .get("/sap/customer-lines", { params, signal })
+      .then(({ data }) => {
+        if (!signal.aborted) setRows(data.items);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [snapshot, group.key, index, retry]);
+  if (failed)
+    return (
+      <Alert
+        severity="error"
+        action={<Button onClick={() => setRetry((x) => x + 1)}>Retry</Button>}
       >
-        {/*  Header */}
-        <Box
-          sx={{
-            background: "white",
-            borderBottom: "0.5px solid #e5e7eb",
-            px: "28px",
-            py: "20px",
-            flexWrap: "wrap", gap: 2,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Box>
-            <Typography
-              sx={{
-                fontSize: "20px",
-                fontWeight: 600,
-                color: "#111827",
-                letterSpacing: "-0.3px",
-              }}
-            >
-              Sales Orders
-            </Typography>
-            <Box
-              sx={{
-                display: "flex",
-                gap: "16px",
-                mt: "6px",
-                alignItems: "center",
-              }}
-            >
-              {lastSync && (
-                <Typography sx={{ fontSize: "14px", color: "#9ca3af" }}>
-                  Last SAP data change: {formatDateTime(lastSync)}
-                </Typography>
-              )}
-              <Box
-                sx={{
-                  width: 4,
-                  height: 4,
-                  borderRadius: "50%",
-                  background: "#d1d5db",
-                }}
-              />
-              <Typography sx={{ fontSize: "14px", color: "#9ca3af" }}>
-                {stats.total} records
-              </Typography>
-            </Box>
-          </Box>
-
-          <SapControls sync={sync} busy={isSyncing} />
-        </Box>
-
-        <SapReviews />
-        {/* Stats Row */}
-        <Box sx={{ display: "flex", gap: "12px", px: "28px", pt: "20px" }}>
-          <StatCard
-            label="Total Orders"
-            value={stats.total}
-            sub="All time records"
-          />
-          <StatCard
-            label="Active"
-            value={stats.active}
-            sub="In progress"
-            highlight
-          />
-          <StatCard
-            label="Cancelled"
-            value={stats.cancelled}
-            sub="Soft deleted"
-          />
-          <StatCard
-            label="Total Qty"
-            value={stats.totalQty.toLocaleString()}
-            sub="Units ordered"
-          />
-        </Box>
-
-        {/* Table Section */}
-        <Box sx={{ px: "28px", pt: "20px" }}>
-          {/* Toolbar */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: "12px",
-            }}
-          >
-            {/* Search */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "white",
-                border: "0.5px solid #e5e7eb",
-                borderRadius: "8px",
-                px: "12px",
-                py: "7px",
-                width: 240,
-              }}
-            >
-              <SearchIcon sx={{ fontSize: 24, color: "#9ca3af" }} />
-              <Box
-                component="input"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                maxLength={120} placeholder="SO number or customer…"
-                sx={{
-                  border: "none",
-                  outline: "none",
-                  background: "transparent",
-                  fontSize: "14px",
-                  color: "#111827",
-                  fontFamily: "inherit",
-                  width: "100%",
-                  "::placeholder": { color: "#9ca3af" },
-                }}
-              />
-            </Box>
-
-            {/* Filter pills */}
-            <Box sx={{ display: "flex", gap: "6px" }}>
-              <FilterPill
-                label="All"
-                active={filterStatus === "all"}
-                onClick={() => setFilterStatus("all")}
-              />
-              <FilterPill
-                label="Active"
-                active={filterStatus === "active"}
-                onClick={() => setFilterStatus("active")}
-              />
-              <FilterPill
-                label="Cancelled"
-                active={filterStatus === "cancel"}
-                onClick={() => setFilterStatus("cancel")}
-              />
-            </Box>
-          </Box>
-
-          {error && <Alert severity="error" action={<Button onClick={refetch}>Retry</Button>}>{error}</Alert>}
-          {loading && <LinearProgress aria-label="Fetching sales orders" />}
-          {/* Table */}
-          <Box
-            sx={{
-              background: "white",
-              border: "0.5px solid #e5e7eb",
-              borderRadius: "12px",
-              overflowX: "auto",
-            }}
-          >
-            <Box
-              component="table"
-              sx={{ width: "100%", borderCollapse: "collapse" }}
-            >
-              <Box component="thead">
-                <Box
-                  component="tr"
-                  sx={{
-                    background: "#f9fafb",
-                    borderBottom: "0.5px solid #e5e7eb",
-                  }}
-                >
-                  {columns.map((col) => (
-                    <Box
-                      component="th"
-                      key={col.key}
-                      sx={{
-                        px: "14px",
-                        py: "10px",
-                        textAlign: "left",
-                        fontSize: "14px",
-                        fontWeight: 500,
-                        color: "#6b7280",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.5px",
-                        whiteSpace: "nowrap",
-                        width: col.width,
-                      }}
+        Could not load orders
+      </Alert>
+    );
+  if (!rows) return <LinearProgress />;
+  return (
+    <div className="so-lines">
+      <table>
+        <thead>
+          <tr>
+            {[
+              "SO no. / Line",
+              "Order date",
+              "Item code",
+              "Description",
+              "Quantity",
+              "Due date",
+              "Status",
+              "Action",
+            ].map((x) => (
+              <th key={x}>{x}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const closed = r.status === 0 || r.sap_cancelled;
+            return (
+              <tr key={r.unique_id}>
+                <td>
+                  <button className="so-link" onClick={() => show(r.unique_id)}>
+                    {r.saleorder_no} / {r.item_line_no}
+                  </button>
+                </td>
+                <td>{date(r.posting_date)}</td>
+                <td>{r.item_code || "—"}</td>
+                <td>{r.item_description || "—"}</td>
+                <td>
+                  <b>{fmt(r.item_quantity)}</b>
+                </td>
+                <td>{date(r.due_date)}</td>
+                <td>
+                  {closed && (
+                    <span className="so-tag off">
+                      {r.sap_cancelled ? "SAP cancelled" : "Cancelled"}
+                    </span>
+                  )}
+                  {r.pending ? (
+                    <button
+                      className="so-tag review"
+                      onClick={() => show(r.unique_id)}
                     >
-                      {col.label}
-                    </Box>
-                  ))}
-                </Box>
-              </Box>
-
-              <Box component="tbody">
-                {filtered.length === 0 ? (
-                  <Box component="tr">
-                    <Box
-                      component="td"
-                      colSpan={columns.length}
-                      sx={{
-                        py: 5,
-                        textAlign: "center",
-                        color: "#9ca3af",
-                        fontSize: "14px",
-                      }}
-                    >
-                      {loading ? "Loading orders…" : "No records found"}
-                    </Box>
-                  </Box>
-                ) : (
-                  filtered.map((row, idx) => {
-                    const isActive = row.status !== 0 && !row.sap_cancelled;
-
-                    return (
-                      <Box
-                        component="tr"
-                        key={row.unique_id || idx}
-                        className="so-table-row"
-                        sx={{
-                          borderBottom:
-                            idx < filtered.length - 1
-                              ? "0.5px solid #f3f4f6"
-                              : "none",
-                          transition: "background 0.1s",
-                        }}
-                      >
-                        {/* SO No */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontFamily: "'DM Mono', monospace",
-                              fontSize: "14px",
-                              fontWeight: 500,
-                              color: "#185FA5",
-                            }}
-                          >
-                            {row.saleorder_no || "—"}
-                          </Typography>
-                        </Box>
-
-                        {/* Date */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontFamily: "'DM Mono', monospace",
-                              fontSize: "14px",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {formatDate(row.posting_date)}
-                          </Typography>
-                        </Box>
-
-                        {/* Customer */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontSize: "14px",
-                              color: "#111827",
-                              fontWeight: 500,
-                            }}
-                          >
-                            {row.customer_name || "—"}
-                          </Typography>
-                        </Box>
-
-                        {/* Size / Description */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Tooltip
-                            title={row.item_description || "—"}
-                            arrow
-                            placement="top"
-                          >
-                            <Typography
-                              sx={{
-                                fontSize: "14px",
-                                color: "#6b7280",
-                                maxWidth: 200,
-                                whiteSpace: "nowrap",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                cursor: "pointer",
-                              }}
-                            >
-                              {row.item_description || "—"}
-                            </Typography>
-                          </Tooltip>
-                        </Box>
-
-                        {/* Qty */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontFamily: "'DM Mono', monospace",
-                              fontSize: "14px",
-                              fontWeight: 500,
-                              color: "#111827",
-                            }}
-                          >
-                            {Number(row.item_quantity || 0).toLocaleString()}
-                          </Typography>
-                        </Box>
-
-                        {/* Start Date */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontFamily: "'DM Mono', monospace",
-                              fontSize: "14px",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {formatDate(row.posting_date)}
-                          </Typography>
-                        </Box>
-
-                        {/* End Date */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Typography
-                            sx={{
-                              fontFamily: "'DM Mono', monospace",
-                              fontSize: "14px",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {formatDate(row.due_date)}
-                          </Typography>
-                        </Box>
-
-                        {/* Status */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          {row.sap_cancelled ? <Typography color="error" variant="caption">SAP cancelled</Typography> : <StatusChip status={row.status} />}
-                        </Box>
-
-                        {/* Actions */}
-                        <Box
-                          component="td"
-                          sx={{
-                            px: "14px",
-                            py: "11px",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "2px",
-                            }}
-                          >
-                            <IconButton
-                              size="small"
-                              title="Edit SO"
-                              sx={{
-                                width: 30,
-                                height: 30,
-                                borderRadius: "8px",
-                                color: "#6b7280",
-                                "&:hover": {
-                                  color: "#185FA5",
-                                  background: "#E6F1FB",
-                                },
-                              }}
-                            >
-                              <EditIcon sx={{ fontSize: 18 }} />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              title="Cancel SO"
-                              disabled={!isActive}
-                              onClick={() => handleDeleteSO(row.unique_id)}
-                              sx={{
-                                width: 30,
-                                height: 30,
-                                borderRadius: "8px",
-                                color: "#6b7280",
-                                "&:hover": {
-                                  color: "#A32D2D",
-                                  background: "#FCEBEB",
-                                },
-                                "&.Mui-disabled": { opacity: 0.3 },
-                              }}
-                            >
-                              <DeleteIcon sx={{ fontSize: 18 }} />
-                            </IconButton>
-                          </Box>
-                        </Box>
-                      </Box>
-                    );
-                  })
-                )}
-              </Box>
-            </Box>
-          </Box>
-
-          <TablePagination component="div" count={matched} page={Math.min(page-1,Math.max(0,Math.ceil(matched/size)-1))}
-            rowsPerPage={size} rowsPerPageOptions={[10,25,50,100]} showFirstButton showLastButton
-            onPageChange={(_,n)=>setPage(n+1)} onRowsPerPageChange={e=>setSize(Number(e.target.value))} />
-        </Box>
-      </Box>
-    </>
+                      Review
+                    </button>
+                  ) : (
+                    !closed && <span className="so-tag">Active</span>
+                  )}
+                </td>
+                <td>
+                  <button
+                    aria-label={"Cancel " + r.unique_id}
+                    disabled={closed}
+                    className="so-delete"
+                    onClick={() => cancel(r)}
+                  >
+                    <DeleteOutline fontSize="small" />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {group.lines > 25 && (
+        <TablePagination
+          component="div"
+          count={group.lines}
+          page={index}
+          rowsPerPage={25}
+          rowsPerPageOptions={[]}
+          onPageChange={(_, n) => setPage(n)}
+        />
+      )}
+    </div>
   );
 }
 
-export default SyncWithSO;
+export default function SyncWithSO() {
+  const {
+    filtered,
+    stats,
+    matched,
+    page,
+    size,
+    setPage,
+    setSize,
+    search,
+    setSearch,
+    filterStatus,
+    setFilterStatus,
+    sync,
+    isSyncing,
+    refetch,
+    loading,
+    error,
+    snapshot,
+    lastSync,
+  } = useOrderPage("/sap/customers");
+  const reviews = useRef(null);
+  const [target, setTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(null);
+  const key = JSON.stringify([snapshot.filters, page, size]);
+  const opened =
+    expanded?.key === key
+      ? expanded.keys
+      : filtered.slice(0, 1).map((g) => g.key);
+  const all =
+    filtered.length > 0 && filtered.every((g) => opened.includes(g.key));
+  const show = (id) => reviews.current?.show(id);
+  const toggle = (code) =>
+    setExpanded({
+      key,
+      keys: opened.includes(code)
+        ? opened.filter((k) => k !== code)
+        : [...opened, code],
+    });
+  const confirm = async () => {
+    setSaving(true);
+    try {
+      await server.put("/salesorder/" + encodeURIComponent(target.unique_id), {
+        status: 0,
+      });
+      toast.success("Order line cancelled locally");
+      setTarget(null);
+      refetch();
+    } catch {
+      toast.error("Could not cancel order line");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <main className="so-customers">
+      <div className="so-head">
+        <div>
+          <h1>Sync With SO</h1>
+          <small>
+            Last SAP data change ·{" "}
+            {lastSync
+              ? new Date(lastSync).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                }) + " IST"
+              : "—"}
+          </small>
+        </div>
+        <SapControls sync={sync} busy={isSyncing} />
+      </div>
+      <div className="so-summary">
+        <span>
+          <PeopleOutline />
+          <b>{fmt(matched)}</b> customers
+        </span>
+        <span>
+          <AssignmentOutlined />
+          <b>{fmt(stats.lines)}</b> order lines
+        </span>
+        <span>
+          <Inventory2Outlined />
+          <b>{fmt(stats.totalQty)}</b> units
+        </span>
+        <span>
+          <WarningAmber />
+          <b>{fmt(stats.pending)}</b> to review
+        </span>
+      </div>
+      <div className="so-head so-tools">
+        <h2>Customer orders</h2>
+        <TextField
+          size="small"
+          placeholder="Search SO, customer, ID or item"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          inputProps={{ maxLength: 120, "aria-label": "Search orders" }}
+          InputProps={{
+            startAdornment: <Search sx={{ mr: 1, color: "#78899d" }} />,
+          }}
+        />
+        <TextField
+          select
+          size="small"
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+          sx={{ minWidth: 135 }}
+          SelectProps={{ inputProps: { "aria-label": "Order status" } }}
+        >
+          {Object.entries({
+            all: "All statuses",
+            active: "Active",
+            cancel: "Cancelled",
+            review: "Needs review",
+          }).map(([k, v]) => (
+            <MenuItem key={k} value={k}>
+              {v}
+            </MenuItem>
+          ))}
+        </TextField>
+        <Button variant="outlined" onClick={() => show()}>
+          All changes
+        </Button>
+        <Button
+          variant="outlined"
+          disabled={!filtered.length}
+          onClick={() =>
+            setExpanded({ key, keys: all ? [] : filtered.map((g) => g.key) })
+          }
+        >
+          {all ? "Collapse all" : "Expand all"}
+        </Button>
+      </div>
+      <SapReviews reviewRef={reviews} onDecision={refetch} />
+      {error && (
+        <Alert
+          severity="error"
+          action={<Button onClick={refetch}>Retry</Button>}
+        >
+          {error}
+        </Alert>
+      )}
+      {loading && <LinearProgress />}
+      {!loading && !error && !filtered.length && (
+        <Alert severity="info">No matching customers</Alert>
+      )}
+      {filtered.map((g) => {
+        const open = opened.includes(g.key);
+        return (
+          <section className={"so-group" + (open ? " opened" : "")} key={g.key}>
+            <div className="so-bar">
+              <button
+                className="so-expand"
+                aria-expanded={open}
+                onClick={() => toggle(g.key)}
+              >
+                {open ? <ExpandMore /> : <ChevronRight />}
+                <span className="so-avatar">
+                  {g.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()}
+                </span>
+                <span>
+                  <b>{g.name}</b>
+                  <small>{g.code || "No customer ID"}</small>
+                </span>
+                <span>
+                  {fmt(g.lines)} {g.lines === 1 ? "line" : "lines"}
+                </span>
+                <span>
+                  <b>{fmt(g.qty)}</b> units
+                </span>
+                <span>
+                  {g.pending ? (
+                    <span className="so-tag review">{g.pending} to review</span>
+                  ) : (
+                    <span className={"so-tag" + (g.cancelled ? " off" : "")}>
+                      {g.cancelled === g.lines
+                        ? "Cancelled"
+                        : g.cancelled
+                          ? "Mixed"
+                          : "Active"}
+                    </span>
+                  )}
+                </span>
+              </button>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() =>
+                  g.pending ? show(g.firstPending) : toggle(g.key)
+                }
+              >
+                {g.pending ? "Review" : open ? "Hide orders" : "View orders"}
+              </Button>
+            </div>
+            {open && (
+              <Lines
+                group={g}
+                snapshot={snapshot}
+                show={show}
+                cancel={setTarget}
+              />
+            )}
+          </section>
+        );
+      })}
+      <TablePagination
+        component="div"
+        labelRowsPerPage="Customers per page"
+        count={matched}
+        page={Math.min(page - 1, Math.max(0, Math.ceil(matched / size) - 1))}
+        rowsPerPage={size}
+        rowsPerPageOptions={[10, 25, 50, 100]}
+        onPageChange={(_, n) => setPage(n + 1)}
+        onRowsPerPageChange={(e) => setSize(Number(e.target.value))}
+      />
+      <Dialog open={!!target} onClose={() => !saving && setTarget(null)}>
+        <DialogTitle>
+          Cancel SO {target?.saleorder_no} · Line {target?.item_line_no}?
+        </DialogTitle>
+        <DialogContent>
+          This cancels the line locally. SAP remains unchanged.
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={saving} onClick={() => setTarget(null)}>
+            Back
+          </Button>
+          <Button disabled={saving} color="error" onClick={confirm}>
+            Cancel line
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </main>
+  );
+}
