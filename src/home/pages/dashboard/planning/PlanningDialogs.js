@@ -69,12 +69,12 @@ const DialogShell = ({
   children,
   actions,
 }) => (
-  <Dialog
+  <Dialog className="np-dialog"
     open={open}
     onClose={onClose}
     fullWidth
     maxWidth={maxWidth}
-    PaperProps={{ sx: { borderRadius: "16px" } }}
+    PaperProps={{ sx: { borderRadius: "10px" } }}
   >
     <DialogTitle
       sx={{
@@ -83,10 +83,10 @@ const DialogShell = ({
         alignItems: "center",
       }}
     >
-      <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+      <Typography variant="h6" fontWeight="bold" color="text.primary">
         {title}
       </Typography>
-      <IconButton onClick={onClose}>
+      <IconButton aria-label="Close" onClick={onClose}>
         <CloseIcon />
       </IconButton>
     </DialogTitle>
@@ -128,14 +128,14 @@ export const MachineAvailabilityDialog = ({
   const isFull = status === "full";
 
   return (
-    <Dialog
+    <Dialog className="np-dialog"
       open={open}
       onClose={onClose}
       fullWidth
       maxWidth="xs"
       PaperProps={{
         sx: {
-          borderRadius: "16px",
+          borderRadius: "10px",
           overflow: "hidden",
           border: isFull ? "2px solid #fca5a5" : "2px solid #fde68a",
         },
@@ -177,7 +177,7 @@ export const MachineAvailabilityDialog = ({
             </Typography>
           </Box>
         </Box>
-        <IconButton onClick={onClose} size="small">
+        <IconButton aria-label="Close" onClick={onClose} size="small">
           <CloseIcon sx={{ color: "#fff" }} />
         </IconButton>
       </Box>
@@ -312,14 +312,11 @@ export const ShiftDialog = ({
     <DialogShell
       open={open}
       onClose={onClose}
-      title="Select Shift"
+      title="Shift allocation"
       actions={
         <>
-          <Button variant="outlined" color="error" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="contained" color="success" onClick={onClose}>
-            Save
+          <Button variant="contained" color="primary" onClick={onClose}>
+            Done
           </Button>
         </>
       }
@@ -496,7 +493,7 @@ export const ShiftTypeDialog = ({
   selectedRowIndex,
   autoPlanProduction,
 }) => (
-  <DialogShell open={open} onClose={onClose} title="Shift Type" maxWidth="xs">
+  <DialogShell open={open} onClose={onClose} title="Choose shift type" maxWidth="xs">
     <Typography variant="body2" color="text.secondary" mb={2}>
       Select the shift duration for auto-planning. Short jobs will only use the
       fraction of the shift they actually need.
@@ -507,7 +504,7 @@ export const ShiftTypeDialog = ({
           label: "General — 9 hrs",
           type: "General",
           variant: "contained",
-          color: "success",
+          color: "primary",
         },
         {
           label: "Shift — 8 hrs",
@@ -542,7 +539,7 @@ export const ShiftTypeDialog = ({
 // InfoDialog
 
 export const InfoDialog = ({ open, onClose, infoData }) => (
-  <DialogShell open={open} onClose={onClose} title="Machine Production Info">
+  <DialogShell open={open} onClose={onClose} title="Production details">
     {infoData ? (
       <Box display="flex" flexDirection="column" gap={2}>
         {/* Machine capacity */}
@@ -723,28 +720,28 @@ export const PendingDialog = ({
   <DialogShell
     open={open}
     onClose={onClose}
-    title="Pending"
+    title="Mark plan as pending"
     actions={
       <>
         <Button
-          variant="contained"
-          color="error"
+          variant="outlined"
+          color="inherit"
           onClick={onClose}
           sx={{ minWidth: 100 }}
         >
           Cancel
         </Button>
-        <Button variant="contained" color="success" onClick={onSave}>
+        <Button variant="contained" color="primary" onClick={onSave}>
           Save
         </Button>
       </>
     }
   >
     <Grid container spacing={2} alignItems="center">
-      <Grid size={5}>
+      <Grid size={{xs:12,sm:5}}>
         <Typography>Reason for Pending</Typography>
       </Grid>
-      <Grid size={7}>
+      <Grid size={{xs:12,sm:7}}>
         <Select
           fullWidth
           size="small"
@@ -768,10 +765,10 @@ export const PendingDialog = ({
 
       {pendingData.reason === "Others" && (
         <>
-          <Grid size={5}>
+          <Grid size={{xs:12,sm:5}}>
             <Typography>Enter Reason</Typography>
           </Grid>
-          <Grid size={7}>
+          <Grid size={{xs:12,sm:7}}>
             <TextField
               autoFocus
               fullWidth

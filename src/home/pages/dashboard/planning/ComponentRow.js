@@ -1,7 +1,6 @@
-import React, { Fragment, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  Box,
-  Grid,
+  IconButton,
   TextField,
   Button,
   Typography,
@@ -433,6 +432,18 @@ const ComponentRow = ({
   };
 
   const autoPlanProduction = (rowIndex, shiftType) => {
+    const machine = processRows[rowIndex]?.machine;
+    const rate = Number(getCapacity(machine));
+    if (!Number.isFinite(rate) || rate <= 0) {
+      toast.error(
+        "Check machine capacity. Sheets per hour must be greater than zero.",
+      );
+      return;
+    }
+    if (!Number.isFinite(Number(component?.sheets) / rate)) {
+      toast.error("Check the sheet count before planning shifts.");
+      return;
+    }
     setSelectedShiftType(shiftType);
 
     setProcessRows((prev) => {
@@ -540,29 +551,29 @@ const ComponentRow = ({
         const summary = getShiftSummary(row);
 
         return (
-          <Fragment key={index}>
-            <Grid size={12} sx={{ borderBottom: "1px solid #dcdddd" }} />
-
-            {/* Component Name */}
-            <Grid size={1}>
-              <div className="Box-table-text">{name}</div>
-            </Grid>
-
-            {/* Sheet Size */}
-            <Grid size={1.5}>
-              <div className="Box-table-content">
+          <div
+            className="np-grid np-row"
+            key={index}
+            role="group"
+            aria-label={name + " " + row.process}
+          >
+            <div data-label="Component">
+              <div className="np-name">{name}</div>
+            </div>
+            <div data-label="Sheet size">
+              <div className="np-field">
                 <TextField
+                  inputProps={{ "aria-label": name + " Sheet size" }}
                   size="small"
                   value={`${component?.length} X ${component?.breadth} X ${component?.thickness}`}
                   disabled
                 />
               </div>
-            </Grid>
-
-            {/* No. of Sheets */}
-            <Grid size={1}>
-              <div className="Box-table-content">
+            </div>
+            <div data-label="Sheets">
+              <div className="np-field">
                 <Tooltip
+                  describeChild
                   title={
                     row.machine
                       ? (() => {
@@ -579,6 +590,7 @@ const ComponentRow = ({
                   arrow
                 >
                   <TextField
+                    inputProps={{ "aria-label": name + " Sheets" }}
                     size="small"
                     type="number"
                     label={originalSheets ? `${originalSheets}` : ""}
@@ -593,36 +605,30 @@ const ComponentRow = ({
                   />
                 </Tooltip>
               </div>
-            </Grid>
-
-            {/* Source File */}
-            <Grid size={1}>
-              <Box
-                sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}
+            </div>
+            <div data-label="Source">
+              <button
+                className="np-view"
+                onClick={() => onViewFile(name)}
+                aria-label={"View file for " + name}
               >
-                <div className="Box-table-content">
-                  <div
-                    className="gray-md-btn"
-                    onClick={() => onViewFile(name)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <VisibilityIcon /> View
-                  </div>
-                </div>
-              </Box>
-            </Grid>
-
-            {/* Process label */}
-            <Grid size={1.5}>
-              <div className="Box-table-content">
-                <TextField size="small" value={row.process} disabled />
-              </div>
-            </Grid>
-
-            {/* Start Date */}
-            <Grid size={1.5}>
-              <div className="Box-table-content">
+                <VisibilityIcon fontSize="small" /> View
+              </button>
+            </div>
+            <div data-label="Process">
+              <div className="np-field">
                 <TextField
+                  inputProps={{ "aria-label": name + " Process" }}
+                  size="small"
+                  value={row.process}
+                  disabled
+                />
+              </div>
+            </div>
+            <div data-label="Start date">
+              <div className="np-field">
+                <TextField
+                  inputProps={{ "aria-label": name + " Start date" }}
                   type="date"
                   size="small"
                   value={row.startDate}
@@ -639,17 +645,17 @@ const ComponentRow = ({
                   }}
                 />
               </div>
-            </Grid>
-
-            {/* End Date */}
-            <Grid size={1.5}>
-              <div className="Box-table-content">
+            </div>
+            <div data-label="End date">
+              <div className="np-field">
                 <Tooltip
+                  describeChild
                   title="Changing end date clears existing shifts — re-open Shift dialog to re-plan"
                   arrow
                   placement="top"
                 >
                   <TextField
+                    inputProps={{ "aria-label": name + " End date" }}
                     type="date"
                     size="small"
                     value={row.endDate}
@@ -664,12 +670,11 @@ const ComponentRow = ({
                   />
                 </Tooltip>
               </div>
-            </Grid>
-
-            {/* Shift button + summary */}
-            <Grid size={1}>
-              <div className="Box-table-content">
+            </div>
+            <div data-label="Shift">
+              <div className="np-field">
                 <Tooltip
+                  describeChild
                   title={
                     summary ? `Allocated: ${summary}` : "Select dates first"
                   }
@@ -679,7 +684,7 @@ const ComponentRow = ({
                   <Button
                     variant="outlined"
                     size="small"
-                    color={slotCount > 0 ? "error" : "inherit"}
+                    color={slotCount > 0 ? "success" : "primary"}
                     onClick={() => {
                       if (!row.machine) {
                         toast.error(
@@ -709,21 +714,22 @@ const ComponentRow = ({
                   </Typography>
                 )}
               </div>
-            </Grid>
-
-            {/* Info */}
-            <Grid size={1}>
-              <div className="Box-table-content">
-                <InfoIcon
+            </div>
+            <div data-label="Info">
+              <div className="np-field">
+                <IconButton
+                  aria-label={"Production info for " + name}
                   sx={{ cursor: "pointer", color: "#0a85cb" }}
                   onClick={() => {
                     setInfoData(calculateInfoData(row));
                     setOpenInfoDialog(true);
                   }}
-                />
+                >
+                  <InfoIcon fontSize="small" />
+                </IconButton>
               </div>
-            </Grid>
-          </Fragment>
+            </div>
+          </div>
         );
       })}
 

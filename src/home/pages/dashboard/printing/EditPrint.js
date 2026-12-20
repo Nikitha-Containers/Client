@@ -1,9 +1,9 @@
+import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import {
   Grid,
-  FormGroup,
   Typography,
   TextField,
   Modal,
@@ -18,7 +18,6 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import "../../../pages/pagestyle.scss";
 import server from "../../../../server/server";
 import { toast } from "react-toastify";
@@ -42,12 +41,7 @@ const VarnishModal = lazy(() =>
   })),
 );
 
-const getArtWorkClass = (art) => {
-  if (!art || art === "NA") return "art-badge art-blue";
-  if (art.toLowerCase() === "old") return "art-badge art-red";
-  if (art.toLowerCase() === "new") return "art-badge art-green";
-  return "art-badge";
-};
+const headers = ["Component", "Length", "Breadth", "Thickness", "Ups", "Sheets", "Source file", "Coating", "Print colour", "Varnish"];
 
 // Component Row Start Here
 const ComponentRow = ({
@@ -69,18 +63,14 @@ const ComponentRow = ({
       ? Math.ceil(Number(totalQty) / Number(component.ups))
       : "";
   return (
-    <>
-      <Grid size={12} sx={{ borderBottom: "1px solid #dcdddd" }} />
-
-      {/* Component Name */}
-      <Grid size={2}>
-        <div className="Box-table-text"> {name}</div>
-      </Grid>
-
-      {/* Length */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+    <div className="ne-grid ne-row" role="group" aria-label={name}>
+      <div className="ne-cell" data-label={headers[0]}>
+        <div className="ne-text"> {name}</div>
+      </div>
+      <div className="ne-cell" data-label={headers[1]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Length" }}
             size="small"
             type="number"
             value={component?.length}
@@ -92,12 +82,11 @@ const ComponentRow = ({
             }
           />
         </div>
-      </Grid>
-
-      {/* Breadth */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[2]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Breadth" }}
             size="small"
             type="number"
             value={component?.breadth}
@@ -109,12 +98,11 @@ const ComponentRow = ({
             }
           />
         </div>
-      </Grid>
-
-      {/* Thickness */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[3]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Thickness" }}
             size="small"
             type="text"
             value={component?.thickness}
@@ -126,12 +114,11 @@ const ComponentRow = ({
             }
           />
         </div>
-      </Grid>
-
-      {/* Ups */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[4]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Ups" }}
             size="small"
             type="number"
             value={component.ups}
@@ -141,12 +128,11 @@ const ComponentRow = ({
             }
           />
         </div>
-      </Grid>
-
-      {/* No. of Sheets */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[5]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Sheets" }}
             size="small"
             type="number"
             label={originalSheets}
@@ -166,62 +152,57 @@ const ComponentRow = ({
             }}
           />
         </div>
-      </Grid>
-
-      {/* Source File */}
-      <Grid size={1}>
+      </div>
+      <div className="ne-cell" data-label={headers[6]}>
         <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
-          <div className="Box-table-content">
-            <div
-              className="gray-md-btn"
+          <div className="ne-content">
+            <button
+              className="ne-view" aria-label={"View Source file for " + name}
               onClick={() => onViewFile(name)}
               style={{ cursor: "pointer" }}
             >
               <VisibilityIcon /> View
-            </div>
+            </button>
           </div>
         </Box>
-      </Grid>
-
-      {/* Coating Type */}
-      <Grid size={1}>
-        <div className="Box-table-upload">
+      </div>
+      <div className="ne-cell" data-label={headers[7]}>
+        <div className="ne-upload">
           <Button
-            color={selectedCoating[name] ? "error" : "neutral"}
+            aria-label={"Coating for " + name}
+            color={selectedCoating[name] ? "success" : "primary"}
             variant="outlined"
             onClick={() => onOpenCoating(name)}
           >
             {selectedCoating[name] ? "Edit" : "Select"}
           </Button>
         </div>
-      </Grid>
-
-      {/* Printing Color */}
-      <Grid size={1}>
-        <div className="Box-table-upload">
+      </div>
+      <div className="ne-cell" data-label={headers[8]}>
+        <div className="ne-upload">
           <Button
-            color={selectedColor[name] ? "error" : "neutral"}
+            aria-label={"Print colour for " + name}
+            color={selectedColor[name] ? "success" : "primary"}
             variant="outlined"
             onClick={() => onOpenColor(name)}
           >
             {selectedColor[name] ? "Edit" : "Select"}
           </Button>
         </div>
-      </Grid>
-
-      {/* Varnish */}
-      <Grid size={1}>
-        <div className="Box-table-upload">
+      </div>
+      <div className="ne-cell" data-label={headers[9]}>
+        <div className="ne-upload">
           <Button
-            color={selectedVarnish[name] ? "error" : "neutral"}
+            aria-label={"Varnish for " + name}
+            color={selectedVarnish[name] ? "success" : "primary"}
             variant="outlined"
             onClick={() => onOpenVarnish(name)}
           >
             {selectedVarnish[name] ? "Edit" : "Select"}
           </Button>
         </div>
-      </Grid>
-    </>
+      </div>
+    </div>
   );
 };
 // Component Row End Here
@@ -232,7 +213,7 @@ function EditPrint() {
   const location = useLocation();
   const { design } = location?.state || {};
 
-  const [formData, setFormData] = useState({
+  const [formData] = useState({
     customer_name: design?.customer_name || "",
     saleorder_no: design?.saleorder_no,
     posting_date: design?.posting_date
@@ -405,12 +386,7 @@ function EditPrint() {
     }));
   };
 
-  const handleFormChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
+
 
   // Handle Coating Modal
   const handleCoatingModal = (name) => {
@@ -561,184 +537,21 @@ function EditPrint() {
     transform: "translate(-50%, -50%)",
     outline: 0,
     maxWidth: "90vw",
-    maxHeight: "90vh",
+    maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
   };
 
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div className="main-inner-txts">
-            <Link
-              style={{ color: "#0a85cb", textDecoration: "none" }}
-              to={"/printingmanager_dashboard"}
-            >
-              Printing Manager
-            </Link>
-            <KeyboardArrowRightIcon sx={{ color: "#0a85cb" }} />
-            <div>Edit Print </div>
-          </div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout" sx={{ marginTop: 1 }}>
-        <Box sx={{ flexGrow: 1 }}>
-          <Grid container spacing={2.5}>
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Customer Name</Typography>
-                <TextField
-                  size="small"
-                  value={formData?.customer_name}
-                  onChange={(e) =>
-                    handleFormChange("customer_name", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Number</Typography>
-                <TextField
-                  size="small"
-                  value={formData?.saleorder_no}
-                  onChange={(e) =>
-                    handleFormChange("saleorder_no", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Date</Typography>
-                <TextField
-                  size="small"
-                  type="date"
-                  value={formData?.posting_date}
-                  onChange={(e) =>
-                    handleFormChange("posting_date", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Total Qty</Typography>
-                <TextField
-                  size="small"
-                  value={formData?.item_quantity}
-                  onChange={(e) =>
-                    handleFormChange("item_quantity", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Sales Person</Typography>
-                <TextField
-                  size="small"
-                  type="text"
-                  value={formData?.sales_employee}
-                  onChange={(e) =>
-                    handleFormChange("sales_employee", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SP Contact No</Typography>
-                <TextField
-                  id="outlined-size-small"
-                  name=""
-                  size="small"
-                  type="text"
-                  value={formData?.telephone}
-                  onChange={(e) =>
-                    handleFormChange("telephone", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-          </Grid>
-        </Box>
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 3,
-            boxShadow:
-              "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px",
-          }}
+    <Box>
+      <Box>
+        <OrderEditor
+          stage="print"
+          order={formData}
+          headers={headers}
+          onArtwork={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
         >
-          <Grid container spacing={0.5}>
-            <Grid size={12}>
-              <div
-                className="Box-table-title"
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div>
-                  Today's Work - ({new Date().toLocaleDateString()}){" "}
-                  <span className={getArtWorkClass(formData?.art_work)}>
-                    {formData?.art_work || "NA"}
-                  </span>
-                </div>
-                <button className="gray-md-btn" onClick={handleArtworkView}>
-                  <VisibilityIcon style={{ fontSize: 20 }} /> Artwork Image
-                </button>
-              </div>
-            </Grid>
-
-            {/* Header Start Here  */}
-            <Grid size={2}>
-              <div className="Box-table-subtitle">Component</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Length</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Breadth</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Thickness</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Ups</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">No. of Sheets</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Source File</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Coating Type</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Printing Color</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Varnish</div>
-            </Grid>
-
-            {/* Header End Here */}
-
-            {/* Render Component Rows */}
             {Object.entries(components)
               .filter(([key]) =>
                 Object.keys(design?.components || {}).includes(key),
@@ -760,47 +573,7 @@ function EditPrint() {
                   isFieldModified={isFieldModified}
                 />
               ))}
-          </Grid>
-
-          {/* Action Buttons */}
-
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "flex-end",
-              p: 2,
-              mt: 2,
-              gap: 2,
-            }}
-          >
-            <Button
-              variant="contained"
-              color="error"
-              onClick={handleCancel}
-              sx={{ minWidth: 100 }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => setOpenPending(true)}
-              sx={{ minWidth: 100 }}
-            >
-              Pending
-            </Button>
-
-            <Button
-              variant="contained"
-              color="success"
-              onClick={() => handleSubmit("FINAL")}
-              sx={{ minWidth: 100 }}
-            >
-              Submit
-            </Button>
-          </Box>
-        </Box>
+        </OrderEditor>
 
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
@@ -819,12 +592,12 @@ function EditPrint() {
         </Modal>
 
         {/* Pending Dialouge */}
-        <Dialog
+        <Dialog className="ne-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
           fullWidth
-          PaperProps={{ sx: { borderRadius: "16px" } }}
+          PaperProps={{ sx: { borderRadius: "10px" } }}
         >
           <DialogTitle
             sx={{
@@ -832,11 +605,11 @@ function EditPrint() {
               justifyContent: "space-between",
             }}
           >
-            <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+            <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
 
-            <IconButton
+            <IconButton aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -846,11 +619,11 @@ function EditPrint() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={5}>
+              <Grid size={{xs:12,sm:5}}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={7}>
-                <Select
+              <Grid size={{xs:12,sm:7}}>
+                <Select inputProps={{"aria-label":"Pending reason"}}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -877,11 +650,11 @@ function EditPrint() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={5}>
+                  <Grid size={{xs:12,sm:5}}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
 
-                  <Grid size={7}>
+                  <Grid size={{xs:12,sm:7}}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -911,8 +684,8 @@ function EditPrint() {
             }}
           >
             <Button
-              variant="contained"
-              color="error"
+              variant="outlined"
+              color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >
@@ -921,7 +694,7 @@ function EditPrint() {
 
             <Button
               variant="contained"
-              color="success"
+              color="primary"
               onClick={() => {
                 if (!pendingData?.reason) {
                   toast.error("Please Select Pending Reason");

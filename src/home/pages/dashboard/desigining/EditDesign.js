@@ -1,10 +1,10 @@
+import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import {
   MenuItem,
   Grid,
-  FormGroup,
   Typography,
   TextField,
   Select,
@@ -19,21 +19,22 @@ import {
 import Button from "@mui/material/Button";
 import SvgIcon from "@mui/material/SvgIcon";
 import { styled } from "@mui/material/styles";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../../pages/pagestyle.scss";
 import server from "../../../../server/server";
 import { toast } from "react-toastify";
 import CloseIcon from "@mui/icons-material/Close";
 
-const label = { inputProps: { "aria-label": "Checkbox demo" } };
-
-const getArtWorkClass = (art) => {
-  if (!art || art === "NA") return "art-badge art-blue";
-  if (art.toLowerCase() === "old") return "art-badge art-red";
-  if (art.toLowerCase() === "new") return "art-badge art-green";
-  return "art-badge";
-};
+const headers = [
+  "Select",
+  "Component",
+  "Length",
+  "Breadth",
+  "Thickness",
+  "Ups",
+  "Sheets",
+  "Source file",
+];
 
 const VisuallyHiddenInput = styled("input")({
   clip: "rect(0 0 0 0)",
@@ -72,12 +73,9 @@ const ComponentRow = ({
     component.selected && isSubmitted && !component.file && !component.fileObj;
 
   return (
-    <>
-      <Grid size={12} sx={{ borderBottom: "1px solid #dcdddd" }} />
-
-      {/* Checkbox */}
-      <Grid size={1}>
-        <div className="Box-table-checkbox">
+    <div className="ne-grid ne-row" role="group" aria-label={name}>
+      <div className="ne-cell" data-label={headers[0]}>
+        <div className="ne-checkbox">
           <Checkbox
             checked={component?.selected}
             onChange={(e) => {
@@ -89,20 +87,17 @@ const ComponentRow = ({
                 }, 300);
               }
             }}
-            {...label}
+            inputProps={{ "aria-label": "Select " + name }}
           />
         </div>
-      </Grid>
-
-      {/* Component Name */}
-      <Grid size={2}>
-        <div className="Box-table-text">{name}</div>
-      </Grid>
-
-      {/* Length */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[1]}>
+        <div className="ne-text">{name}</div>
+      </div>
+      <div className="ne-cell" data-label={headers[2]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Length" }}
             inputRef={lengthRef}
             size="small"
             type="number"
@@ -113,12 +108,11 @@ const ComponentRow = ({
             helperText={isFieldError(component?.length) ? "Required" : ""}
           />
         </div>
-      </Grid>
-
-      {/* Breadth */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[3]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Breadth" }}
             size="small"
             type="number"
             value={component?.breadth}
@@ -128,12 +122,11 @@ const ComponentRow = ({
             helperText={isFieldError(component?.breadth) ? "Required" : ""}
           />
         </div>
-      </Grid>
-
-      {/* Thickness */}
-      <Grid size={1}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[4]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Thickness" }}
             size="small"
             type="text"
             value={component.thickness}
@@ -143,12 +136,11 @@ const ComponentRow = ({
             helperText={isFieldError(component.thickness) ? "Required" : ""}
           />
         </div>
-      </Grid>
-
-      {/* Ups */}
-      <Grid size={1.5}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[5]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Ups" }}
             size="small"
             type="number"
             value={component.ups}
@@ -158,12 +150,11 @@ const ComponentRow = ({
             helperText={isFieldError(component.ups) ? "Required" : ""}
           />
         </div>
-      </Grid>
-
-      {/* No. of Sheets */}
-      <Grid size={1.5}>
-        <div className="Box-table-content">
+      </div>
+      <div className="ne-cell" data-label={headers[6]}>
+        <div className="ne-content">
           <TextField
+            inputProps={{ "aria-label": name + " Sheets" }}
             size="small"
             type="number"
             label={originalSheets}
@@ -183,10 +174,8 @@ const ComponentRow = ({
             }}
           />
         </div>
-      </Grid>
-
-      {/* Source File */}
-      <Grid size={3}>
+      </div>
+      <div className="ne-cell" data-label={headers[7]}>
         <FileUpload
           onFileUpload={onFileUpload}
           onViewFile={onViewFile}
@@ -195,8 +184,8 @@ const ComponentRow = ({
           disabled={!component.selected}
           error={isFileError}
         />
-      </Grid>
-    </>
+      </div>
+    </div>
   );
 };
 
@@ -212,7 +201,7 @@ const FileUpload = ({
   error,
 }) => (
   <Box
-    className="Box-table-upload"
+    className="ne-upload"
     sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}
   >
     <Button
@@ -247,7 +236,7 @@ const FileUpload = ({
 
     {file && (
       <button
-        className="gray-md-btn"
+        className="ne-view"
         onClick={() => onViewFile(componentName)}
         style={{ cursor: "pointer" }}
       >
@@ -286,7 +275,7 @@ function EditDesign() {
     telephone: design?.telephone || salesOrder?.telephone || "",
   };
 
-  const [formData, setFormData] = useState(initialComp);
+  const [formData] = useState(initialComp);
 
   const createComponent = () => ({
     selected: false,
@@ -377,13 +366,6 @@ function EditDesign() {
       URL.revokeObjectURL(currentImage);
       setCurrentImage("");
     }
-  };
-
-  const handleFormChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
   };
 
   const handleComponentChange = (componentName, field, value) => {
@@ -573,236 +555,36 @@ function EditDesign() {
     outline: 0,
     maxWidth: "90vw",
     maxHeight: "90vh",
+    overflow: "auto",
+    width: "min(900px, 90vw)",
   };
 
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div className="main-inner-txts">
-            <Link
-              style={{ color: "#0a85cb", textDecoration: "none" }}
-              to={"/designing_dashboard"}
-            >
-              Designing Dashboard
-            </Link>
-            <KeyboardArrowRightIcon sx={{ color: "#0a85cb" }} />
-            <div>Edit Design </div>
-          </div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout" sx={{ marginTop: 1 }}>
-        <Box sx={{ flexGrow: 1 }}>
-          <Grid container spacing={2.5}>
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Customer Name</Typography>
-                <TextField
-                  size="small"
-                  value={formData?.customer_name}
-                  onChange={(e) =>
-                    handleFormChange("customer_name", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Number</Typography>
-                <TextField
-                  size="small"
-                  value={formData?.saleorder_no}
-                  onChange={(e) =>
-                    handleFormChange("saleorder_no", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Date</Typography>
-                <TextField
-                  size="small"
-                  type="date"
-                  value={formData?.posting_date}
-                  onChange={(e) =>
-                    handleFormChange("posting_date", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Total Qty</Typography>
-                <TextField
-                  size="small"
-                  type="number"
-                  value={formData?.item_quantity}
-                  onChange={(e) =>
-                    handleFormChange("item_quantity", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>Sales Person</Typography>
-                <TextField
-                  id="outlined-size-small"
-                  size="small"
-                  type="text"
-                  value={formData?.sales_employee}
-                  onChange={(e) =>
-                    handleFormChange("sales_employee", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SP Contact No</Typography>
-                <TextField
-                  id="outlined-size-small"
-                  name=""
-                  size="small"
-                  type="text"
-                  value={formData?.telephone}
-                  onChange={(e) =>
-                    handleFormChange("telephone", e.target.value)
-                  }
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-          </Grid>
-        </Box>
-
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 3,
-            boxShadow:
-              "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px",
-          }}
+    <Box>
+      <Box>
+        <OrderEditor
+          stage="design"
+          order={formData}
+          headers={headers}
+          onArtwork={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
         >
-          <Grid container spacing={0.5}>
-            <Grid size={12}>
-              <div
-                className="Box-table-title"
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div>
-                  Today's Work - ({new Date().toLocaleDateString()}){" "}
-                  <span
-                    className={getArtWorkClass(
-                      formData?.art_work || salesOrder?.art_work,
-                    )}
-                  >
-                    {formData?.art_work || salesOrder?.art_work || "NA"}
-                  </span>
-                </div>
-
-                <button className="gray-md-btn" onClick={handleArtworkView}>
-                  <VisibilityIcon style={{ fontSize: 20 }} />
-                  Artwork Image
-                </button>
-              </div>
-            </Grid>
-
-            {/* Header Start Here  */}
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Select Job</div>
-            </Grid>
-            <Grid size={2}>
-              <div className="Box-table-subtitle">Component</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Length</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Breadth</div>
-            </Grid>
-            <Grid size={1}>
-              <div className="Box-table-subtitle">Thickness</div>
-            </Grid>
-            <Grid size={1.5}>
-              <div className="Box-table-subtitle">Ups</div>
-            </Grid>
-            <Grid size={1.5}>
-              <div className="Box-table-subtitle">No. of Sheets</div>
-            </Grid>
-            <Grid size={3}>
-              <div className="Box-table-subtitle">Source File</div>
-            </Grid>
-            {/* Header End Here */}
-
-            {/* Render Component Rows */}
-            {Object.entries(components).map(([key, component]) => (
-              <ComponentRow
-                key={key}
-                component={component}
-                name={key}
-                onDataChange={handleComponentChange}
-                onFileUpload={handleFileUpload}
-                onViewFile={handleViewFile}
-                totalQty={formData?.item_quantity}
-                isSubmitted={isSubmitted}
-                resetSubmitState={resetSubmitState}
-              />
-            ))}
-          </Grid>
-
-          {/* Action Buttons */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "flex-end",
-              p: 2,
-              mt: 2,
-              gap: 2,
-            }}
-          >
-            <Button
-              variant="contained"
-              color="error"
-              onClick={handleCancel}
-              sx={{ minWidth: 100 }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => setOpenPending(true)}
-              sx={{ minWidth: 100 }}
-            >
-              Pending
-            </Button>
-
-            <Button
-              variant="contained"
-              color="success"
-              onClick={() => handleSubmit("FINAL")}
-            >
-              Submit
-            </Button>
-          </Box>
-        </Box>
+          {Object.entries(components).map(([key, component]) => (
+            <ComponentRow
+              key={key}
+              component={component}
+              name={key}
+              onDataChange={handleComponentChange}
+              onFileUpload={handleFileUpload}
+              onViewFile={handleViewFile}
+              totalQty={formData?.item_quantity}
+              isSubmitted={isSubmitted}
+              resetSubmitState={resetSubmitState}
+            />
+          ))}
+        </OrderEditor>
 
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
@@ -823,11 +605,12 @@ function EditDesign() {
 
       {/* Pending Dialouge */}
       <Dialog
+        className="ne-dialog"
         open={openPending}
         onClose={() => setOpenPending(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: "16px" } }}
+        PaperProps={{ sx: { borderRadius: "10px" } }}
       >
         <DialogTitle
           sx={{
@@ -835,11 +618,12 @@ function EditDesign() {
             justifyContent: "space-between",
           }}
         >
-          <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+          <Typography variant="h6" fontWeight="bold" color="text.primary">
             Pending
           </Typography>
 
           <IconButton
+            aria-label="Close"
             onClick={() => setOpenPending(false)}
             sx={{ color: "#3b3b3b" }}
           >
@@ -849,11 +633,12 @@ function EditDesign() {
 
         <DialogContent dividers>
           <Grid container spacing={2}>
-            <Grid size={5}>
+            <Grid size={{ xs: 12, sm: 5 }}>
               <Typography>Reason for Pending</Typography>
             </Grid>
-            <Grid size={7}>
+            <Grid size={{ xs: 12, sm: 7 }}>
               <Select
+                inputProps={{ "aria-label": "Pending reason" }}
                 fullWidth
                 size="small"
                 value={pendingData?.reason ?? ""}
@@ -881,11 +666,11 @@ function EditDesign() {
 
             {pendingData.reason === "Others" && (
               <>
-                <Grid size={5}>
+                <Grid size={{ xs: 12, sm: 5 }}>
                   <Typography>Enter Reason</Typography>
                 </Grid>
 
-                <Grid size={7}>
+                <Grid size={{ xs: 12, sm: 7 }}>
                   <TextField
                     autoFocus
                     fullWidth
@@ -915,8 +700,8 @@ function EditDesign() {
           }}
         >
           <Button
-            variant="contained"
-            color="error"
+            variant="outlined"
+            color="inherit"
             onClick={() => setOpenPending(false)}
             sx={{ minWidth: 100 }}
           >
@@ -925,7 +710,7 @@ function EditDesign() {
 
           <Button
             variant="contained"
-            color="success"
+            color="primary"
             onClick={() => {
               if (!pendingData?.reason) {
                 toast.error("Please Select Pending Reason");

@@ -1,0 +1,25 @@
+.ss-page {padding:24px clamp(12px,2vw,32px);color:#152b42}
+.ss-page header,.ss-import {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ss-page h1,.ss-table h2 {font:650 24px Inter,sans-serif;letter-spacing:-.6px;margin:0 auto 0 0}
+.ss-page header button {font-size:13px}
+.ss-import,.ss-table.MuiPaper-root {background:white;border:1px solid #dae4ec;border-radius:10px;margin-top:18px}
+.ss-import {padding:20px}
+.ss-import>div {margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.ss-import b {font-size:16px;font-weight:600}
+.ss-import p {font-size:13px;color:#54687c;margin:6px 0 0;line-height:1.55}
+.ss-page .MuiAlert-root {margin-top:12px;overflow-wrap:anywhere}
+.ss-table h2 {font-size:16px;letter-spacing:-.3px;padding:10px}
+.ss-table small {font-size:12px;background:#e6f3fd;color:#0064a8;padding:4px 10px;border-radius:15px;margin-left:6px}
+.ss-table table {min-width:850px}
+.ss-table thead th {background:#f5f8fb;font:600 12px Inter,sans-serif;color:#405870;height:40px}
+.ss-table tbody td {font-size:13px;height:38px;border-bottom:1px solid #e5ebf1;font-variant-numeric:tabular-nums}
+.ss-table tbody td:first-child {font-weight:600}
+.ss-table .MuiInputBase-root {font-size:13px}
+@media(max-width:650px) {
+ .ss-page h1 {width:100%}
+ .ss-page header,.ss-import {gap:6px}
+ .ss-page header button,.ss-import button {padding:7px;font-size:12px}
+ .ss-import {padding:14px}
+ .ss-import>div {margin-bottom:8px}
+ .ss-table .MuiToolbar-root {flex-wrap:wrap}
+}

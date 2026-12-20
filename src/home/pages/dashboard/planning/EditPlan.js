@@ -1,18 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Box,
-  Grid,
-  FormGroup,
-  Typography,
-  TextField,
-  Modal,
-  Button,
-  Select,
-  MenuItem,
-} from "@mui/material";
+import { Box, Modal, Button, Select, MenuItem } from "@mui/material";
 
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
+import ArrowBack from "@mui/icons-material/ArrowBack";
+import "./planning.css";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
@@ -55,18 +46,6 @@ const FORM_FIELDS = [
   { label: "Total Qty", key: "item_quantity" },
   { label: "Sales Person", key: "sales_employee" },
   { label: "SP Contact No", key: "telephone" },
-];
-
-const TABLE_HEADERS = [
-  { label: "Component", size: 1 },
-  { label: "Sheet Size", size: 1.5 },
-  { label: "No of Sheets", size: 1 },
-  { label: "Source File", size: 1 },
-  { label: "Process", size: 1.5 },
-  { label: "Start Date", size: 1.5 },
-  { label: "End Date", size: 1.5 },
-  { label: "Shift", size: 1 },
-  { label: "Info", size: 1 },
 ];
 
 // Helper Functions
@@ -481,65 +460,53 @@ function EditPlan() {
     existingBookings,
     planningKey,
   ) => (
-    <Box
-      sx={{
-        background: "#fff",
-        mt: 3,
-        boxShadow:
-          "rgba(0,0,0,0.02) 0px 1px 3px 0px, rgba(27,31,35,0.15) 0px 0px 0px 1px",
-      }}
-    >
-      <Grid container spacing={0.5}>
-        {/* Section title */}
-        <Grid
-          size={12}
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            p: 2,
-            borderBottom: "1px solid #ddd",
-          }}
-        >
-          <Typography sx={{ fontSize: "18px", color: "#0a85cb" }}>
-            {title}
-          </Typography>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <Typography>Machine :</Typography>
+    <section className="np-panel" id={"plan-" + processType}>
+      <div className="np-section-title">
+        <h2>{title}</h2>
+        <div className="np-machine">
+          <span>Machine</span>
+          <Select
+            inputProps={{ "aria-label": title + " machine" }}
+            size="small"
+            value={sectionMachines[planningKey]}
+            displayEmpty
+            onChange={(e) => {
+              const machine = e.target.value;
+              setSectionMachines((prev) => ({
+                ...prev,
+                [planningKey]: machine,
+              }));
+            }}
+            sx={{ minWidth: 180 }}
+          >
+            <MenuItem value="" disabled>
+              Select Machine
+            </MenuItem>
 
-            <Select
-              size="small"
-              value={sectionMachines[planningKey]}
-              displayEmpty
-              onChange={(e) => {
-                const machine = e.target.value;
-                setSectionMachines((prev) => ({
-                  ...prev,
-                  [planningKey]: machine,
-                }));
-              }}
-              sx={{ minWidth: 180 }}
-            >
-              <MenuItem value="" disabled>
-                Select Machine
+            {machineConfig[processType]?.machines?.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
               </MenuItem>
-
-              {machineConfig[processType]?.machines?.map((m) => (
-                <MenuItem key={m} value={m}>
-                  {m}
-                </MenuItem>
-              ))}
-            </Select>
-          </Box>
-        </Grid>
-
-        {/* Column headers */}
-        {TABLE_HEADERS.map(({ label, size }) => (
-          <Grid key={label} size={size}>
-            <div className="Box-table-subtitle">{label}</div>
-          </Grid>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <div className="np-grid np-labels">
+        {[
+          "Component",
+          "Sheet size",
+          "Sheets",
+          "Source",
+          "Process",
+          "Start date",
+          "End date",
+          "Shift",
+          "Info",
+        ].map((label) => (
+          <span key={label}>{label}</span>
         ))}
-
+      </div>
+      <div className="np-rows">
         {/* Rows */}
         {filteredComponents.map(([key, component]) => (
           <MemoComponentRow
@@ -562,87 +529,86 @@ function EditPlan() {
             }
           />
         ))}
-      </Grid>
-    </Box>
+      </div>
+    </section>
   );
 
   if (!design) return null;
 
   return (
-    <Box className="Dashboard-con">
-      {/* Breadcrumb */}
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div className="main-inner-txts">
-            <Link
-              style={{ color: "#0a85cb", textDecoration: "none" }}
-              to="/Planning_dashboard"
+    <div className="np-editor">
+      <div>
+        <header className="np-header">
+          <Link
+            to="/planning_dashboard"
+            aria-label="Back to planning dashboard"
+          >
+            <ArrowBack fontSize="small" />
+          </Link>
+          <h1>Production planning</h1>
+          <div>
+            <Button
+              variant="outlined"
+              startIcon={<VisibilityIcon />}
+              onClick={handleArtworkView}
             >
-              Planning Dashboard
-            </Link>
-            <KeyboardArrowRightIcon sx={{ color: "#0a85cb" }} />
-            <div>Edit Planning</div>
-          </div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout" sx={{ marginTop: 1 }}>
-        {/* Form header */}
-        <Box sx={{ flexGrow: 1 }}>
-          <Grid container spacing={2.5}>
-            {FORM_FIELDS.map(({ label, key, type }) => (
-              <Grid key={key} size={2}>
-                <FormGroup>
-                  <Typography mb={1}>{label}</Typography>
-                  <TextField
-                    size="small"
-                    type={type || "text"}
-                    value={formData[key]}
-                    disabled
-                  />
-                </FormGroup>
-              </Grid>
-            ))}
-
-            <Grid size={12}>
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  p: "5px",
-                }}
+              Artwork
+            </Button>
+            {sessionStorage
+              .getItem("sidemenus")
+              ?.split(",")
+              .includes("Machine Calendar") && (
+              <Button
+                startIcon={<CalendarMonthOutlinedIcon />}
+                onClick={() => navigate("/machine_calendar")}
               >
-                <button
-                  className="gray-md-btn"
-                  onClick={() => navigate("/machine_calendar")}
-                >
-                  <CalendarMonthOutlinedIcon style={{ fontSize: 20 }} /> Machine
-                  Calendar
-                </button>
-                <button className="gray-md-btn" onClick={handleArtworkView}>
-                  <VisibilityIcon style={{ fontSize: 20 }} /> Artwork Image
-                </button>
-              </Box>
-            </Grid>
-          </Grid>
-        </Box>
-
+                Machine calendar
+              </Button>
+            )}
+          </div>
+        </header>
+        <dl className="np-order">
+          {FORM_FIELDS.map(({ label, key, type }) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>
+                {type === "date"
+                  ? formData[key]?.split("-").reverse().join("-") || "–"
+                  : formData[key] || "–"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <nav className="np-jump" aria-label="Jump to process">
+          {["coating", "printing", "varnish"].map((key, i) => (
+            <button
+              key={key}
+              onClick={() =>
+                document
+                  .getElementById("plan-" + key)
+                  ?.scrollIntoView({ block: "start" })
+              }
+            >
+              <b>{i + 1}</b>
+              {key}
+            </button>
+          ))}
+        </nav>
         {/* Machine plan sections */}
         {renderMachineSection(
-          "Coating Machine Plan",
+          "Coating plan",
           "coating",
           coatingBookings,
           "coating",
         )}
         {renderMachineSection(
-          "Printing Machine Plan",
+          "Printing plan",
           "printing",
           printingBookings,
           "printing",
         )}
         {renderMachineSection(
-          "Varnish Machine Plan",
+          "Varnish plan",
           "varnish",
           varnishBookings,
           "varnish",
@@ -659,6 +625,8 @@ function EditPlan() {
               outline: 0,
               maxWidth: "90vw",
               maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px,90vw)",
             }}
           >
             <img
@@ -686,44 +654,20 @@ function EditPlan() {
             handleSubmit("PENDING");
           }}
         />
-      </Box>
+      </div>
 
-      {/* Action buttons */}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "flex-end",
-          p: 2,
-          mt: 2,
-          gap: 2,
-          mr: 6,
-        }}
-      >
-        <Button
-          variant="contained"
-          color="error"
-          onClick={() => navigate("/planning_dashboard")}
-          sx={{ minWidth: 100 }}
-        >
+      <footer>
+        <Button color="inherit" onClick={() => navigate("/planning_dashboard")}>
           Cancel
         </Button>
-        <Button
-          variant="contained"
-          color="primary"
-          sx={{ minWidth: 100 }}
-          onClick={() => setOpenPending(true)}
-        >
+        <Button variant="outlined" onClick={() => setOpenPending(true)}>
           Pending
         </Button>
-        <Button
-          variant="contained"
-          color="success"
-          onClick={() => handleSubmit("FINAL")}
-        >
+        <Button variant="contained" onClick={() => handleSubmit("FINAL")}>
           Submit
         </Button>
-      </Box>
-    </Box>
+      </footer>
+    </div>
   );
 }
 

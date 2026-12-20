@@ -143,12 +143,12 @@ export const CoatingTypeModal = ({ open, onClose, onSubmit, value }) => {
   };
 
   return (
-    <Dialog
+    <Dialog className="ne-dialog"
       open={open}
       onClose={handleCancel}
       fullWidth
       maxWidth="sm"
-      PaperProps={{ sx: { borderRadius: "16px" } }}
+      PaperProps={{ sx: { borderRadius: "10px" } }}
     >
       <DialogTitle
         sx={{
@@ -157,11 +157,11 @@ export const CoatingTypeModal = ({ open, onClose, onSubmit, value }) => {
           alignItems: "center",
         }}
       >
-        <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+        <Typography variant="h6" fontWeight="bold" color="text.primary">
           Coating Type
         </Typography>
 
-        <IconButton onClick={handleCancel}>
+        <IconButton aria-label="Close" onClick={handleCancel}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -177,8 +177,8 @@ export const CoatingTypeModal = ({ open, onClose, onSubmit, value }) => {
                 const checked = !!getCoatingValues.insideColor[item];
 
                 return (
-                  <Grid item xs={6} key={item}>
-                    <Stack direction="row" alignItems="center" spacing={1}>
+                  <Grid size={{ xs:12, md:6 }} key={item}>
+                    <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                       <Checkbox
                         color="success"
                         checked={checked}
@@ -257,8 +257,8 @@ export const CoatingTypeModal = ({ open, onClose, onSubmit, value }) => {
                 const checked = !!getCoatingValues.outsideColor[item];
 
                 return (
-                  <Grid item xs={6} key={item}>
-                    <Stack direction="row" alignItems="center" spacing={1}>
+                  <Grid size={{ xs:12, md:6 }} key={item}>
+                    <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                       <Checkbox
                         color="success"
                         checked={checked}
@@ -348,7 +348,7 @@ export const CoatingTypeModal = ({ open, onClose, onSubmit, value }) => {
         </Button>
         <Button
           variant="contained"
-          color="success"
+          color="primary"
           onClick={handleSubmit}
           sx={{ borderRadius: "8px" }}
         >
@@ -471,12 +471,12 @@ export const PrintingColorModal = ({ open, onClose, onSubmit, value }) => {
   };
 
   return (
-    <Dialog
+    <Dialog className="ne-dialog"
       open={open}
       onClose={handleCancel}
       fullWidth
       maxWidth="sm"
-      PaperProps={{ sx: { borderRadius: "16px" } }}
+      PaperProps={{ sx: { borderRadius: "10px" } }}
     >
       <DialogTitle
         sx={{
@@ -485,11 +485,11 @@ export const PrintingColorModal = ({ open, onClose, onSubmit, value }) => {
           alignItems: "center",
         }}
       >
-        <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+        <Typography variant="h6" fontWeight="bold" color="text.primary">
           Printing Color
         </Typography>
 
-        <IconButton onClick={handleCancel}>
+        <IconButton aria-label="Close" onClick={handleCancel}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -505,8 +505,8 @@ export const PrintingColorModal = ({ open, onClose, onSubmit, value }) => {
               const checked = !!getPrintingValues.normalColor[item];
 
               return (
-                <Grid item xs={6} key={item}>
-                  <Stack direction="row" alignItems="center" spacing={1}>
+                <Grid size={{ xs:12, md:6 }} key={item}>
+                  <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                     <Checkbox
                       color="success"
                       checked={checked}
@@ -576,8 +576,8 @@ export const PrintingColorModal = ({ open, onClose, onSubmit, value }) => {
               const checked = !!getPrintingValues.splColor[item];
 
               return (
-                <Grid item xs={6} key={item}>
-                  <Stack direction="row" alignItems="center" spacing={1}>
+                <Grid size={{ xs:12, md:6 }} key={item}>
+                  <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                     <Checkbox
                       color="success"
                       checked={checked}
@@ -644,7 +644,7 @@ export const PrintingColorModal = ({ open, onClose, onSubmit, value }) => {
           Cancel
         </Button>
 
-        <Button variant="contained" color="success" onClick={handleSubmit}>
+        <Button variant="contained" color="primary" onClick={handleSubmit}>
           Save
         </Button>
       </DialogActions>
@@ -753,12 +753,12 @@ export const VarnishModal = ({ open, onClose, onSubmit, value }) => {
   };
 
   return (
-    <Dialog
+    <Dialog className="ne-dialog"
       open={open}
       onClose={handleCancel}
       fullWidth
       maxWidth="sm"
-      PaperProps={{ sx: { borderRadius: "16px" } }}
+      PaperProps={{ sx: { borderRadius: "10px" } }}
     >
       <DialogTitle
         sx={{
@@ -767,11 +767,11 @@ export const VarnishModal = ({ open, onClose, onSubmit, value }) => {
           alignItems: "center",
         }}
       >
-        <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+        <Typography variant="h6" fontWeight="bold" color="text.primary">
           Varnish Type
         </Typography>
 
-        <IconButton onClick={handleCancel}>
+        <IconButton aria-label="Close" onClick={handleCancel}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -786,8 +786,8 @@ export const VarnishModal = ({ open, onClose, onSubmit, value }) => {
                 const checked = !!getVarnishValues.varnish[item];
 
                 return (
-                  <Grid item xs={6} key={item}>
-                    <Stack direction="row" alignItems="center" spacing={1}>
+                  <Grid size={{ xs:12, md:6 }} key={item}>
+                    <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                       <Checkbox
                         color="success"
                         checked={checked}
@@ -853,7 +853,7 @@ export const VarnishModal = ({ open, onClose, onSubmit, value }) => {
           Cancel
         </Button>
 
-        <Button variant="contained" color="success" onClick={handleSubmit}>
+        <Button variant="contained" color="primary" onClick={handleSubmit}>
           Save
         </Button>
       </DialogActions>

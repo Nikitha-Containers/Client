@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import AdminList from "../admin/AdminList";
 import server from "../../../server/server";
 
 import Box from "@mui/material/Box";
@@ -14,21 +14,19 @@ import {
   Snackbar,
   Alert,
   IconButton,
-  Grid,
   MenuItem,
 } from "@mui/material";
 
-import AddSharpIcon from "@mui/icons-material/AddSharp";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CloseIcon from "@mui/icons-material/Close";
 
-import { MaterialReactTable } from "material-react-table";
 
 import "../../pages/pagestyle.scss";
 
 function MachineConfig() {
   const [machines, setMachines] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [openDialog, setOpenDialog] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
 
@@ -55,11 +53,14 @@ function MachineConfig() {
   }, []);
 
   const fetchMachines = async () => {
+    setLoading(true);
     try {
       const res = await server.get("/machine/all");
       setMachines(res.data.data || []);
     } catch (error) {
       showSnackbar("Failed to fetch machines", "error");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -186,13 +187,14 @@ function MachineConfig() {
     {
       accessorKey: "actions",
       header: "Actions",
+      enableSorting:false, enableColumnFilter:false, enableColumnActions:false,
       Cell: ({ row }) => (
         <Box sx={{ display: "flex", gap: 1 }}>
-          <IconButton color="primary" onClick={() => handleEdit(row.original)}>
+          <IconButton title="Edit machine" color="primary" onClick={() => handleEdit(row.original)}>
             <EditIcon />
           </IconButton>
 
-          <IconButton
+          <IconButton title="Delete machine"
             color="error"
             onClick={() =>
               setDeleteDialog({
@@ -209,46 +211,30 @@ function MachineConfig() {
   ];
 
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div>Machine Management</div>
-
-          <Link className="green-md-btn" onClick={handleOpen}>
-            <AddSharpIcon /> Add Machine
-          </Link>
-        </Box>
-      </Box>
-
-      <Box className="page-layout">
-        <MaterialReactTable columns={columns} data={machines} />
-      </Box>
+    <Box>
+      <AdminList title="Machine configuration" entity="machine" onAdd={handleOpen}
+        columns={columns} rows={machines} loading={loading} />
 
       {/* Add/Edit Dialog */}
-      <Dialog open={openDialog} onClose={handleClose} fullWidth maxWidth="sm">
+      <Dialog className="na-dialog" open={openDialog} onClose={handleClose} fullWidth maxWidth="sm">
         <DialogTitle
           sx={{
             display: "flex",
             justifyContent: "space-between",
           }}
         >
-          <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+          <Typography variant="h6" fontWeight="bold" color="text.primary">
             {isEdit ? "Edit Machine" : "Add Machine"}
           </Typography>
 
-          <IconButton onClick={handleClose} sx={{ color: "#3b3b3b" }}>
+          <IconButton aria-label="Close" onClick={handleClose} sx={{ color: "#3b3b3b" }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
         <DialogContent dividers>
-          <Grid container spacing={2}>
-            <Grid size={4}>
-              <Typography>Machine Name</Typography>
-            </Grid>
-
-            <Grid size={8}>
-              <TextField
+          <div className="na-fields">
+            <TextField label="Machine Name"
                 fullWidth
                 size="small"
                 name="machine_name"
@@ -256,21 +242,14 @@ function MachineConfig() {
                 onChange={handleChange}
                 placeholder="Enter Machine Name..."
               />
-            </Grid>
-
-            <Grid size={4}>
-              <Typography>Machine Type</Typography>
-            </Grid>
-
-            <Grid size={8}>
-              <TextField
+            <TextField label="Machine Type"
                 select
                 fullWidth
                 size="small"
                 name="machine_type"
                 value={formValues.machine_type}
                 onChange={handleChange}
-                SelectProps={{ displayEmpty: true }}
+                
               >
                 <MenuItem value="" disabled>
                   Select
@@ -279,14 +258,7 @@ function MachineConfig() {
                 <MenuItem value="printing">Printing</MenuItem>
                 <MenuItem value="varnish">Varnish</MenuItem>
               </TextField>
-            </Grid>
-
-            <Grid size={4}>
-              <Typography>Sheets / Hour</Typography>
-            </Grid>
-
-            <Grid size={8}>
-              <TextField
+            <TextField label="Sheets per hour"
                 type="number"
                 fullWidth
                 size="small"
@@ -294,23 +266,22 @@ function MachineConfig() {
                 value={formValues.sheets_per_hour}
                 onChange={handleChange}
               />
-            </Grid>
-          </Grid>
+          </div>
         </DialogContent>
 
         <DialogActions>
-          <Button color="error" variant="outlined" onClick={handleClose}>
+          <Button color="inherit" variant="outlined" onClick={handleClose}>
             Cancel
           </Button>
 
-          <Button color="success" variant="contained" onClick={handleSave}>
+          <Button color="primary" variant="contained" onClick={handleSave}>
             {isEdit ? "Update" : "Save"}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Dialog */}
-      <Dialog
+      <Dialog className="na-dialog"
         open={deleteDialog.open}
         onClose={() =>
           setDeleteDialog({

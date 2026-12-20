@@ -16,11 +16,11 @@ import server from "../../../server/server";
 import { setSession } from "./authSession";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(4),
+  padding: 0,
   maxWidth: 400,
   width: "100%",
   borderRadius: theme.spacing(2),
-  boxShadow: "0px 10px 25px rgba(0, 0, 0, 0.1)",
+  boxShadow: "none",
   backgroundColor: "#fff",
   textAlign: "center",
 }));
@@ -162,7 +162,7 @@ export default function GoogleAuth() {
             variant="h5"
             mb={2.5}
             fontWeight="500"
-            sx={{ fontFamily: "poppins , sans-serif" }}
+            sx={{ fontFamily: "Inter, sans-serif" }}
           >
             Enter OTP
           </Typography>
@@ -178,7 +178,7 @@ export default function GoogleAuth() {
               mt: 2,
               display: "flex",
               justifyContent: "center",
-              gap: 2,
+              gap: 1, width: "100%",
               pb: 1,
             }}
           >
@@ -194,18 +194,18 @@ export default function GoogleAuth() {
                 disabled={isVerifying}
                 error={snackbar.severity === "error" && snackbar.open}
                 inputProps={{
-                  maxLength: 1,
+                  maxLength: 1, inputMode: "numeric", "aria-label": "Digit " + (idx + 1),
                   style: {
                     textAlign: "center",
                     fontSize: 20,
-                    width: 56,
+                    width: "100%", minWidth: 0,
                     height: 56,
                     padding: "12px 8px",
                     boxSizing: "border-box",
                   },
                 }}
                 sx={{
-                  width: 56,
+                  width: "100%", minWidth: 0,
                   "& .MuiOutlinedInput-root": {
                     "&.Mui-focused fieldset": {
                       borderColor:

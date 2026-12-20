@@ -1,10 +1,10 @@
+import { ProductionPage, FinishRow, Fact } from "../Production";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import {
   MenuItem,
   Grid,
-  FormGroup,
   Typography,
   TextField,
   Select,
@@ -17,8 +17,6 @@ import {
   DialogActions,
 } from "@mui/material";
 
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
 
 import { toast } from "react-toastify";
@@ -26,17 +24,6 @@ import "../../../pages/pagestyle.scss";
 import server from "../../../../server/server";
 
 // Constants
-const COLUMNS = [
-  { label: "Component", w: 130 },
-  { label: "Sheet Size", w: 180 },
-  { label: "No of Sheets", w: 140 },
-  { label: "Source File", w: 120 },
-  { label: "Printed Sheets", w: 160 },
-  { label: "Rejected Sheets", w: 160 },
-];
-
-const TOTAL_WIDTH = COLUMNS.reduce((sum, c) => sum + c.w, 0);
-
 const PENDING_REASONS = [
   "Material Not Available",
   "Machine Breakdown - Mechanical",
@@ -55,30 +42,8 @@ const COMPONENT_NAMES = [
 ];
 
 // Helper Functions
-const getArtWorkClass = (art) => {
-  if (!art || art === "NA") return "art-badge art-blue";
-  if (art.toLowerCase() === "old") return "art-badge art-red";
-  if (art.toLowerCase() === "new") return "art-badge art-green";
-  return "art-badge";
-};
 
 // Cell Component
-const Cell = ({ colIndex, children, sx = {} }) => (
-  <Box
-    sx={{
-      minWidth: COLUMNS[colIndex].w,
-      width: COLUMNS[colIndex].w,
-      px: 0.75,
-      display: "flex",
-      alignItems: "center",
-      ...sx,
-    }}
-  >
-    {children}
-  </Box>
-);
-
-// ComponentRow
 const ComponentRow = ({ component, name, onViewFile, totalQty, design }) => {
   const designSheets = component.sheets || "";
   const calculatedSheets =
@@ -88,92 +53,18 @@ const ComponentRow = ({ component, name, onViewFile, totalQty, design }) => {
 
   // Printed & Rejected Sheets from fabrication (final process)
   const fabComp = design?.fabrication_work_details?.components?.[name] || {};
-  const printedSheets = fabComp.printed_sheets || "";
-  const rejectedSheets = fabComp.rejected_sheets || "";
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        borderBottom: "1px solid #dcdddd",
-        minWidth: TOTAL_WIDTH,
-        py: 0.75,
-        "&:hover": { background: "#fafafa" },
-      }}
+    <FinishRow
+      name={name}
+      component={component}
+      onViewFile={onViewFile}
+      sheets={designSheets}
+      calculated={calculatedSheets}
     >
-      {/* Component */}
-      <Cell colIndex={0}>
-        <div className="Box-table-text">{name}</div>
-      </Cell>
-
-      {/* Sheet Size */}
-      <Cell colIndex={1}>
-        <TextField
-          size="small"
-          fullWidth
-          value={`${component?.length} X ${component?.breadth} X ${component?.thickness}`}
-          sx={{ "& .MuiInputBase-input": { fontSize: "14px" } }}
-          disabled
-        />
-      </Cell>
-
-      {/* No of Sheets — value = design initial sheets, label = calculated qty/ups */}
-      <Cell colIndex={2}>
-        <TextField
-          size="small"
-          fullWidth
-          type="number"
-          label={calculatedSheets ? String(calculatedSheets) : ""}
-          value={designSheets}
-          InputLabelProps={{ shrink: true }}
-          sx={{
-            "& .MuiInputLabel-root.Mui-disabled": { color: "green" },
-            "& .MuiInputLabel-root": { color: "green" },
-            "& .MuiInputLabel-root.Mui-focused": { color: "green" },
-          }}
-          disabled
-        />
-      </Cell>
-
-      {/* Source File */}
-      <Cell colIndex={3}>
-        <div
-          className="gray-md-btn"
-          onClick={() => onViewFile(name)}
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
-          <VisibilityIcon fontSize="small" /> View
-        </div>
-      </Cell>
-
-      {/* Total Printed Sheets */}
-      <Cell colIndex={4}>
-        <TextField
-          size="small"
-          fullWidth
-          type="number"
-          value={printedSheets}
-          disabled
-        />
-      </Cell>
-
-      {/* Total Rejected Sheets */}
-      <Cell colIndex={5}>
-        <TextField
-          size="small"
-          fullWidth
-          type="number"
-          value={rejectedSheets}
-          disabled
-        />
-      </Cell>
-    </Box>
+      <Fact label="Printed sheets">{fabComp.printed_sheets ?? "–"}</Fact>
+      <Fact label="Rejected sheets">{fabComp.rejected_sheets ?? "–"}</Fact>
+    </FinishRow>
   );
 };
 
@@ -197,7 +88,6 @@ function EditDispatch() {
   });
 
   // Validation Error State
-  const [outputErrors, setOutputErrors] = useState({});
 
   // Static derived data
   const formData = {
@@ -383,157 +273,40 @@ function EditDispatch() {
   if (!design) return null;
 
   return (
-    <Box className="Dashboard-con">
-      {/* Breadcrumb */}
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div className="main-inner-txts">
-            <Link
-              style={{ color: "#0a85cb", textDecoration: "none" }}
-              to="/dispatch_dashboard"
-            >
-              Dispatch Dashboard
-            </Link>
-            <KeyboardArrowRightIcon sx={{ color: "#0a85cb" }} />
-            <div>Edit Dispatch</div>
-          </div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout" sx={{ marginTop: 2 }}>
-        {/* Top Form Fields */}
-        <Box sx={{ flexGrow: 1 }}>
-          <Grid container spacing={2.5}>
-            {[
-              { label: "Customer Name", value: formData.customer_name },
-              { label: "SO Number", value: formData.saleorder_no },
-              { label: "Total Qty", value: formData.item_quantity },
-              { label: "Sales Person", value: formData.sales_employee },
-              { label: "SP Contact No", value: formData.telephone },
-            ].map(({ label, value }) => (
-              <Grid size={2} key={label}>
-                <FormGroup>
-                  <Typography mb={1}>{label}</Typography>
-                  <TextField size="small" value={value} disabled />
-                </FormGroup>
-              </Grid>
-            ))}
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Date</Typography>
-                <TextField
-                  size="small"
-                  type="date"
-                  value={formData.posting_date}
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-          </Grid>
-        </Box>
-
-        {/* Today's Work Table */}
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 2,
-            boxShadow:
-              "rgba(0,0,0,0.02) 0px 1px 3px 0px, rgba(27,31,35,0.15) 0px 0px 0px 1px",
-          }}
+    <Box>
+      <Box>
+        <ProductionPage
+          title="Dispatch"
+          dashboard="/dispatch_dashboard"
+          order={formData}
+          artwork={design?.art_work}
+          onView={handleArtworkView}
+          onCancel={handleCancel}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
         >
-          {/* Table Title */}
-          <Box
-            className="Box-table-title"
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              Today's Work - ({new Date().toLocaleDateString()}){" "}
-              <span className={getArtWorkClass(design?.art_work)}>
-                {design?.art_work || "NA"}
-              </span>
+          <section className="pr-panel">
+            <div className="pr-title">
+              <h2>Fabrication output</h2>
             </div>
-            <button className="gray-md-btn" onClick={handleArtworkView}>
-              <VisibilityIcon style={{ fontSize: 20 }} /> Artwork Image
-            </button>
-          </Box>
-
-          {/* Scrollable Table */}
-          <Box sx={{ overflowX: "auto", width: "100%" }}>
-            {/* Header Row */}
-            <Box
-              sx={{
-                display: "flex",
-                minWidth: TOTAL_WIDTH,
-                background: "#f5f5f5",
-                borderBottom: "2px solid #dcdddd",
-              }}
-            >
-              {COLUMNS.map(({ label, w }) => (
-                <Box
-                  key={label}
-                  sx={{ minWidth: w, width: w, px: 0.75, py: 1.25 }}
-                >
-                  <div className="Box-table-subtitle">{label}</div>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Data Rows */}
-            {Object.entries(components)
-              .filter(([key]) =>
-                Object.keys(design?.components || {}).includes(key),
-              )
-              .map(([key, component]) => (
-                <ComponentRow
-                  key={key}
-                  component={component}
-                  name={key}
-                  onViewFile={handleViewFile}
-                  totalQty={design?.item_quantity}
-                  design={design}
-                />
-              ))}
-          </Box>
-        </Box>
-
-        {/* Action Buttons */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "flex-end",
-            p: 2,
-            mt: 2,
-            gap: 2,
-          }}
-        >
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleCancel}
-            sx={{ minWidth: 100 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => setOpenPending(true)}
-            sx={{ minWidth: 100 }}
-          >
-            Pending
-          </Button>
-          <Button
-            variant="contained"
-            color="success"
-            onClick={() => handleSubmit("FINAL")}
-          >
-            Submit
-          </Button>
-        </Box>
+            <div className="pr-list">
+              {Object.entries(components)
+                .filter(([key]) =>
+                  Object.keys(design?.components || {}).includes(key),
+                )
+                .map(([key, component]) => (
+                  <ComponentRow
+                    key={key}
+                    component={component}
+                    name={key}
+                    onViewFile={handleViewFile}
+                    totalQty={design?.item_quantity}
+                    design={design}
+                  />
+                ))}
+            </div>
+          </section>
+        </ProductionPage>
 
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
@@ -546,6 +319,8 @@ function EditDispatch() {
               outline: 0,
               maxWidth: "90vw",
               maxHeight: "90vh",
+              overflow: "auto",
+              width: "min(900px, 90vw)",
             }}
           >
             <img
@@ -563,19 +338,21 @@ function EditDispatch() {
 
         {/* Pending Dialog */}
         <Dialog
+          className="pr-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
           fullWidth
-          PaperProps={{ sx: { borderRadius: "16px" } }}
+          PaperProps={{ sx: { borderRadius: "10px" } }}
         >
           <DialogTitle
             sx={{ display: "flex", justifyContent: "space-between" }}
           >
-            <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+            <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
             <IconButton
+              aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -585,11 +362,12 @@ function EditDispatch() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={5}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={7}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <Select
+                  inputProps={{ "aria-label": "Pending reason" }}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -612,10 +390,10 @@ function EditDispatch() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={5}>
+                  <Grid size={{ xs: 12, sm: 5 }}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
-                  <Grid size={7}>
+                  <Grid size={{ xs: 12, sm: 7 }}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -639,8 +417,8 @@ function EditDispatch() {
 
           <DialogActions sx={{ justifyContent: "flex-end", p: 2, gap: 2 }}>
             <Button
-              variant="contained"
-              color="error"
+              variant="outlined"
+              color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >
@@ -648,7 +426,7 @@ function EditDispatch() {
             </Button>
             <Button
               variant="contained"
-              color="success"
+              color="primary"
               onClick={() => {
                 if (!pendingData?.reason) {
                   toast.error("Please Select Pending Reason");

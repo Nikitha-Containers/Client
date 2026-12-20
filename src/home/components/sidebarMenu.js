@@ -164,7 +164,7 @@ export const SIDEBAR_MENU = {
       path: "/dispatch_dashboard",
       icon: DashboardCustomizeRoundedIcon,
       key: "Dashboard",
-      matchRoutes: ["/dispatch_dashboard", "/edit_editdispatch"],
+      matchRoutes: ["/dispatch_dashboard", "/edit_dispatch"],
     },
     {
       label: "Sheet Store",

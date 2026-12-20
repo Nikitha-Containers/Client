@@ -1,3 +1,4 @@
+import "./planning.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
@@ -38,6 +39,14 @@ const label = (r) =>
   r.pending ? "Review required" : r.decision ? actions[r.decision] : "Recorded";
 const timestamp = (v) =>
   new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+function quantityDelta({ sapQty, designQty }) {
+  if ([sapQty, designQty].some(q => q == null || String(q).trim() === "")) return "–";
+  const diff = Number(sapQty) - Number(designQty);
+  return Number.isFinite(diff)
+    ? diff.toLocaleString("en-IN", { signDisplay: "exceptZero", maximumFractionDigits: 10 })
+    : "–";
+}
 
 export default function SapReviews({ reviewRef, onDecision }) {
   const [rows, setRows] = useState([]);
@@ -198,7 +207,7 @@ export default function SapReviews({ reviewRef, onDecision }) {
           </Button>
         </Box>
       )}
-      <Dialog open={open} onClose={close} fullWidth maxWidth="md">
+      <Dialog className="np-dialog np-review" open={open} onClose={close} fullWidth maxWidth="md">
         <DialogTitle>
           {detail
             ? "SO " + detail.order + " · Line " + detail.line
@@ -235,7 +244,7 @@ export default function SapReviews({ reviewRef, onDecision }) {
                   All changes
                 </Button>
               </Box>
-              <Table size="small">
+              <div className="np-table"><Table size="small">
                 <TableHead>
                   <TableRow>
                     {[
@@ -273,20 +282,21 @@ export default function SapReviews({ reviewRef, onDecision }) {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </Table></div>
               {!rows.length && (
                 <Typography sx={{ mt: 2 }}>No matching changes.</Typography>
               )}
             </>
           ) : (
             <>
-              <Typography fontWeight={600}>
-                {detail.customer} · {detail.phase}
-              </Typography>
-              <Typography sx={{ mb: 2 }}>
-                SAP quantity {detail.sapQty} · Design quantity{" "}
-                {detail.designQty ?? "—"}
-              </Typography>
+              <div className="np-customer">
+                <strong>{detail.customer}</strong><span>{detail.phase}</span>
+              </div>
+              <dl className="np-compare">
+                <div><dt>Design quantity</dt><dd>{detail.designQty ?? "–"}</dd></div>
+                <div><dt>SAP quantity</dt><dd>{detail.sapQty ?? "–"}</dd></div>
+                <div><dt>SAP minus design</dt><dd>{quantityDelta(detail)}</dd></div>
+              </dl>
               {detail.cancelled && (
                 <Alert severity="error">
                   SAP cancelled this line. Acknowledgement keeps work blocked.
@@ -315,6 +325,7 @@ export default function SapReviews({ reviewRef, onDecision }) {
                       multiline
                       required
                       label="Review note"
+                      minRows={2} helperText={reason.length + " / 500"}
                       value={reason}
                       inputProps={{ maxLength: 500 }}
                       onChange={(e) => setReason(e.target.value)}

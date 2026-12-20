@@ -1,32 +1,20 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import Box from "@mui/material/Box";
-import "../../../pages/pagestyle.scss";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
-import { Link } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import { styled } from "@mui/material/styles";
-import NoteAddIcon from "@mui/icons-material/NoteAdd";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import FileOpenIcon from "@mui/icons-material/FileOpen";
-import sampleFile from "./sample.xlsx";
-import { Grid, FormGroup, Typography, Button, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
+import { Alert, Button, CircularProgress } from "@mui/material";
+import sampleFile from "./sample.xlsx";
 import server from "../../../../server/server";
-
-const VisuallyHiddenInput = styled("input")({
-  clip: "rect(0 0 0 0)",
-  clipPath: "inset(50%)",
-  height: 1,
-  overflow: "hidden",
-  position: "absolute",
-  bottom: 0,
-  left: 0,
-  whiteSpace: "nowrap",
-  width: 1,
-});
+import "./sheetStore.css";
 
 function Uploadsheet() {
+  const [fileName, setFileName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [uploadedData, setUploadedData] = useState([]);
   const [excelData, setExcelData] = useState([]);
   const fileInputRef = useRef(null);
@@ -36,11 +24,15 @@ function Uploadsheet() {
   }, []);
 
   const fetchStoreData = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await server.get("/store/data");
       setExcelData(res.data.data);
     } catch (error) {
-      alert("Error loading data");
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -74,6 +66,7 @@ function Uploadsheet() {
       throw new Error(`Missing required columns: ${missingKeys.join(", ")}`);
     }
 
+    const documents = new Set();
     return data.map((row, rowIndex) => {
       const transformedRow = {};
 
@@ -92,35 +85,40 @@ function Uploadsheet() {
           excelKey === "Doc Date" ? excelDateToJSDate(value) : value;
       }
 
+      const doc = Number(transformedRow.doc_no);
+      if (!Number.isFinite(doc) || String(transformedRow.doc_no).trim() === "") {
+        throw new Error("Invalid document number in Excel row " + (rowIndex + 2));
+      }
+      if (documents.has(doc)) throw new Error("Duplicate document number in this file: " + doc);
+      documents.add(doc);
+      if (!transformedRow.doc_date) throw new Error("Invalid document date in Excel row " + (rowIndex + 2));
       return transformedRow;
     });
   };
 
-  const handleExcelUpload = (file) => {
-    if (!file) return;
+  const discard = () => {
+    setFileName("");
+    setUploadedData([]);
+    setNotice(null);
+  };
 
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      try {
-        const bufferArray = e.target.result;
-        const workbook = XLSX.read(bufferArray, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rawData = XLSX.utils.sheet_to_json(sheet);
-
-        const validatedData = validateAndTransformExcelData(rawData);
-
-        setUploadedData(validatedData);
-
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
-      } catch (error) {
-        alert(error.message);
-      }
-    };
-
-    reader.readAsArrayBuffer(file);
+  const handleExcelUpload = async (file) => {
+    if (!file || reading || saving) return;
+    discard();
+    setReading(true);
+    fileInputRef.current.value = "";
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawData = XLSX.utils.sheet_to_json(sheet);
+      const validated = validateAndTransformExcelData(rawData);
+      setUploadedData(validated);
+      setFileName(file.name);
+    } catch (error) {
+      setNotice({ severity: "error", message: error.message || "Cannot read this workbook." });
+    } finally {
+      setReading(false);
+    }
   };
 
   const excelDateToJSDate = (value) => {
@@ -185,28 +183,24 @@ function Uploadsheet() {
 
   // Handle Save Upload Files To DB
   const handleSaveDB = async () => {
-    if (!uploadedData.length) {
-      alert("Please upload excel first");
-      return;
-    }
-
+    if (!uploadedData.length || saving || reading) return;
+    setSaving(true);
     try {
-      const res = await server.post("/store/save", {
-        rows: uploadedData,
-      });
-
-      alert(res.data.message);
-
-      fetchStoreData();
-      setUploadedData([]);
+      const res = await server.post("/store/save", { rows: uploadedData });
+      discard();
+      setNotice({severity:"success", message:res.data.message || "Sheets saved."});
+      await fetchStoreData();
     } catch (error) {
-      alert(error.response?.data?.message || "Error");
+      setNotice({severity:"error", message:error.response?.data?.message || "Could not save sheets."});
+    } finally {
+      setSaving(false);
     }
   };
 
   const formatDate = (value) => {
     if (!value) return "";
     const dateString = value?.$date || value;
+    if (isNaN(new Date(dateString).getTime())) return "–";
     const [y, m, d] = new Date(dateString)
       .toISOString()
       .split("T")[0]
@@ -265,104 +259,49 @@ function Uploadsheet() {
     [],
   );
 
+  const preview = uploadedData.length > 0;
+  const data = preview ? uploadedData : excelData;
+  const blocked = reading || saving;
+
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div>Sheet Store</div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout">
-        <Box sx={{ mt: 2 }}>
-          <Grid container spacing={2.5} alignItems={"end"}>
-            <Grid
-              size={{
-                xl: 2,
-                lg: 3,
-                md: 3,
-                sm: 3,
-              }}
-            >
-              <FormGroup>
-                <Typography mb={1}>Upload Excel</Typography>
-                <Button
-                  component="label"
-                  role={undefined}
-                  variant="contained"
-                  tabIndex={-1}
-                  startIcon={<CloudUploadIcon />}
-                >
-                  Upload files
-                  <VisuallyHiddenInput
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".xls,.xlsx"
-                    onChange={(e) => handleExcelUpload(e.target.files[0])}
-                  />
-                </Button>
-              </FormGroup>
-            </Grid>
-
-            <Grid size={3}>
-              <Button variant="contained" size="medium" onClick={handleSaveDB}>
-                Save
-              </Button>
-            </Grid>
-          </Grid>
-        </Box>
-
-        <Box sx={{ mt: 2 }}>
-          <MaterialReactTable
-            columns={columns}
-            data={excelData || []}
-            positionActionsColumn="last"
-            initialState={{
-              showGlobalFilter: true,
-            }}
-            muiTableHeadCellProps={{
-              sx: {
-                backgroundColor: "#f5f7f9",
-                color: "#000",
-                fontWeight: "bold",
-              },
-            }}
-            renderTopToolbarCustomActions={() => (
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  marginLeft: "auto",
-                  gap: 2,
-                  marginTop: "3px",
-                  marginRight: "5px",
-                }}
-              >
-                <Tooltip title="Download Sample">
-                  <Button
-                    class="gray-md-btn"
-                    onClick={downloadSample}
-                    startIcon={<NoteAddIcon />}
-                  >
-                    Download Sample
-                  </Button>
-                </Tooltip>
-
-                <Tooltip title="Export Excel">
-                  <Button
-                    class="gray-md-btn"
-                    onClick={exportToExcel}
-                    startIcon={<NoteAddIcon />}
-                  >
-                    Export Excel
-                  </Button>
-                </Tooltip>
-              </Box>
-            )}
-          />
-        </Box>
-      </Box>
-    </Box>
+    <section className="ss-page">
+      <header>
+        <h1>Sheet store</h1>
+        <Button startIcon={<DownloadIcon />} onClick={downloadSample}>Download sample</Button>
+        <Button startIcon={<DownloadIcon />} variant="outlined" onClick={exportToExcel}
+          disabled={!excelData.length || loading || blocked}>Export all saved rows</Button>
+      </header>
+      <div className="ss-import">
+        <div>
+          <b>{reading ? "Reading workbook…" : preview ? fileName : "Import Excel sheets"}</b>
+          <p>{preview ? uploadedData.length + " rows ready for review. Save to add them to the store."
+            : "Use the sample columns in the first worksheet of an .xls or .xlsx file."}</p>
+        </div>
+        <input type="file" hidden ref={fileInputRef} accept=".xls,.xlsx"
+          onChange={e=>handleExcelUpload(e.target.files[0])} />
+        {preview && <Button color="inherit" disabled={blocked} onClick={discard}>Discard</Button>}
+        <Button variant={preview ? "outlined" : "contained"} disabled={blocked}
+          startIcon={reading ? <CircularProgress size={16}/> : <CloudUploadIcon />}
+          onClick={()=>fileInputRef.current.click()}>{preview ? "Replace file" : "Choose file"}</Button>
+        {preview && <Button variant="contained" disabled={blocked} onClick={handleSaveDB}>
+          {saving ? "Saving…" : "Save " + uploadedData.length + " rows"}
+        </Button>}
+      </div>
+      {notice && <Alert severity={notice.severity} onClose={()=>setNotice(null)}>{notice.message}</Alert>}
+      {loadError && <Alert severity="error" action={<Button onClick={fetchStoreData}>Retry</Button>}>Could not refresh saved sheets.</Alert>}
+      <MaterialReactTable
+        key={preview ? "preview" : "saved"} columns={columns} data={data}
+        initialState={{ showGlobalFilter: true, density:"compact" }}
+        state={{isLoading: !preview && loading}}
+        enableStickyHeader
+        mrtTheme={{baseBackgroundColor:"#fff"}}
+        muiTablePaperProps={{className:"ss-table",elevation:0}}
+        muiTableContainerProps={{sx:{maxHeight:"max(330px,calc(100dvh - 420px))"}}}
+        muiSearchTextFieldProps={{placeholder:"Search sheets",size:"small",variant:"outlined"}}
+        renderTopToolbarCustomActions={({table})=>
+          <h2>{preview ? "Import preview" : "Saved sheets"} <small>{table.getFilteredRowModel().rows.length}</small></h2>}
+      />
+    </section>
   );
 }
 

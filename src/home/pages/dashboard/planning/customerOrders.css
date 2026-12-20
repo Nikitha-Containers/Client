@@ -1,10 +1,10 @@
 .so-customers {
-  background: #f2f6fa;
+  background: #f4f7fa;
   color: #192b41;
   padding: 24px;
-  min-height: calc(100vh - 77px);
+  min-height: calc(100vh - 60px);
   font:
-    14px "Geist Variable",
+    14px Inter,
     Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -15,7 +15,8 @@
   margin: 0;
   font-weight: 700;
   font-family: inherit;
-  font-size: 25px;
+  font-size: 24px;
+  letter-spacing: -0.6px;
   color: inherit;
 }
 .so-customers h2 {
@@ -29,9 +30,7 @@
   margin-top: 4px;
 }
 .so-head,
-.so-summary,
-.so-bar,
-.so-summary > span {
+.so-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,7 +50,6 @@
   font-size: 13px;
   border-radius: 6px;
 }
-.so-summary,
 .so-group {
   background: white;
   border: 1px solid #dce5ed;
@@ -59,21 +57,114 @@
   overflow: hidden;
 }
 .so-summary {
-  padding: 17px 20px;
-  margin-top: 20px;
-  color: #60758c;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 24px;
+}
+.so-summary > div {
+  background: white;
+  border: 1px solid #dce5ed;
+  border-radius: 10px;
+  padding: 16px 18px;
+  color: #465e74;
+  position: relative;
+  font-size: 13px;
+  font-weight: 550;
 }
 .so-summary b {
-  font-size: 18px;
-  color: #192b41;
+  display: block;
+  font-size: 25px;
+  color: #152b42;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
-.so-summary svg,
+.so-summary svg {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  color: #006fae;
+  font-size: 20px;
+}
+.so-summary > div:last-child svg {
+  color: #985800;
+}
 .so-expand svg {
   color: #0072bc;
   font-size: 21px;
 }
-.so-summary span:last-child svg {
-  color: #bc7609;
+.so-sync {
+  max-width: 100%;
+  text-align: right;
+}
+.so-sync .MuiTypography-caption {
+  display: block;
+  margin-top: 5px;
+}
+.so-history .MuiDialog-paper {
+  border-radius: 12px;
+}
+.so-history .MuiDialogContent-root {
+  background: #f4f7fa;
+  padding: 18px;
+}
+.so-history .MuiDialogActions-root,
+.so-run-title,
+.so-timing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.so-run {
+  border: 1px solid #dce5ed;
+  background: white;
+  padding: 16px;
+  border-radius: 9px;
+  color: #52677b;
+  font-size: 13px;
+}
+.so-run + .so-run {
+  margin-top: 12px;
+}
+.so-run-title strong {
+  color: #152b42;
+  font-size: 14px;
+}
+.so-run-title span:last-child {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.so-run .live {
+  color: #0067a9;
+  background: #e8f5ff;
+}
+.so-message {
+  overflow-wrap: anywhere;
+}
+.so-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: #f6f9fc;
+  padding: 12px;
+  border-radius: 6px;
+  text-transform: capitalize;
+}
+.so-counts b {
+  display: block;
+  color: #152b42;
+  margin-top: 4px;
+  font-size: 16px;
+}
+.so-run summary {
+  color: #0067a9;
+  cursor: pointer;
+  margin-top: 12px;
+  font-weight: 550;
+}
+.so-timing {
+  margin-top: 10px;
 }
 .so-tools {
   margin: 19px 0 14px;
@@ -227,9 +318,100 @@
     width: 100%;
   }
   .so-summary {
-    padding: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
   }
-  .so-summary > span {
-    gap: 4px;
+  .so-summary > div {
+    padding: 12px;
+  }
+  .so-summary b {
+    font-size: 21px;
+  }
+  .so-summary svg {
+    right: 10px;
+    top: 11px;
+    font-size: 18px;
+  }
+  .so-sync {
+    text-align: left;
+  }
+  .so-sync > div:first-child {
+    justify-content: flex-start;
+  }
+  .so-tools > .MuiTextField-root:first-of-type {
+    width: 100%;
+  }
+  .so-bar {
+    position: relative;
+    padding: 12px;
+  }
+  .so-bar > .MuiButton-root {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+  }
+  .so-lines table,
+  .so-lines tbody {
+    display: block;
+  }
+  .so-lines thead {
+    display: none;
+  }
+  .so-lines tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+  .so-lines tr + tr {
+    border-top: 1px solid #dce5ed;
+  }
+  .so-lines td,
+  .so-lines td:nth-child(4),
+  .so-lines td:nth-child(5) {
+    padding: 0;
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+  .so-lines td:before {
+    content: attr(data-label);
+    display: block;
+    color: #54687c;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .so-delete {
+    padding: 3px 10px;
+  }
+  .so-customers .MuiTablePagination-toolbar {
+    flex-wrap: wrap;
+    padding: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .so-history .MuiDialog-paper {
+    margin: 10px;
+    width: calc(100% - 20px);
+  }
+  .so-history .MuiDialogContent-root {
+    padding: 8px;
+  }
+  .so-history .MuiDialogActions-root {
+    gap: 2px;
+  }
+  .so-counts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .so-run-title span:last-child {
+    width: 100%;
+  }
+  .so-sync .MuiTextField-root {
+    width: 47%;
+  }
+  .so-customers .so-tools .MuiButton-root {
+    padding-inline: 8px;
   }
 }

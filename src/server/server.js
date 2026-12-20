@@ -1,4 +1,3 @@
-import apiOrigin from "./apiOrigin";
 import axios from "axios";
 
 const server = axios.create({

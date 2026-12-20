@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import AdminList from "../admin/AdminList";
 import server from "../../../server/server";
 import Box from "@mui/material/Box";
 import {
@@ -13,14 +13,11 @@ import {
   Snackbar,
   Alert,
   IconButton,
-  Grid,
   MenuItem,
 } from "@mui/material";
-import AddSharpIcon from "@mui/icons-material/AddSharp";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CloseIcon from "@mui/icons-material/Close";
-import { MaterialReactTable } from "material-react-table";
 import { useEmployee } from "../../../API/Employee_API";
 import "../../pages/pagestyle.scss";
 
@@ -174,12 +171,13 @@ function EmployeeConfig() {
     {
       accessorKey: "actions",
       header: "Actions",
+      enableSorting:false, enableColumnFilter:false, enableColumnActions:false,
       Cell: ({ row }) => (
         <Box sx={{ display: "flex", gap: 1 }}>
-          <IconButton color="primary" onClick={() => handleEdit(row.original)}>
+          <IconButton title="Edit employee" color="primary" onClick={() => handleEdit(row.original)}>
             <EditIcon />
           </IconButton>
-          <IconButton
+          <IconButton title="Delete employee"
             color="error"
             onClick={() =>
               setDeleteDialog({ open: true, employee: row.original })
@@ -193,42 +191,24 @@ function EmployeeConfig() {
   ];
 
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div>Employee Management</div>
-          <Link className="green-md-btn" onClick={handleOpen}>
-            <AddSharpIcon /> Add Employee
-          </Link>
-        </Box>
-      </Box>
-
-      <Box className="page-layout">
-        <MaterialReactTable
-          columns={columns}
-          data={employees}
-          state={{ isLoading: loading }}
-        />
-      </Box>
+    <Box>
+      <AdminList title="Employee configuration" entity="employee" onAdd={handleOpen}
+        columns={columns} rows={employees} loading={loading} />
 
       {/* Add/Edit Dialog */}
-      <Dialog open={openDialog} onClose={handleClose} fullWidth maxWidth="sm">
+      <Dialog className="na-dialog" open={openDialog} onClose={handleClose} fullWidth maxWidth="sm">
         <DialogTitle sx={{ display: "flex", justifyContent: "space-between" }}>
-          <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+          <Typography variant="h6" fontWeight="bold" color="text.primary">
             {isEdit ? "Edit Employee" : "Add Employee"}
           </Typography>
-          <IconButton onClick={handleClose}>
+          <IconButton aria-label="Close" onClick={handleClose}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
         <DialogContent dividers>
-          <Grid container spacing={2}>
-            <Grid size={4}>
-              <Typography>Employee ID</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+          <div className="na-fields">
+            <TextField label="Employee ID"
                 fullWidth
                 size="small"
                 name="emp_id"
@@ -236,33 +216,21 @@ function EmployeeConfig() {
                 onChange={handleChange}
                 disabled={isEdit}
               />
-            </Grid>
-
-            <Grid size={4}>
-              <Typography>Name</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Name"
                 fullWidth
                 size="small"
                 name="name"
                 value={formValues.name}
                 onChange={handleChange}
               />
-            </Grid>
-
-            <Grid size={4}>
-              <Typography>Employee Type</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Employee Type"
                 select
                 fullWidth
                 size="small"
                 name="emp_type"
                 value={formValues.emp_type}
                 onChange={handleChange}
-                SelectProps={{ displayEmpty: true }}
+                
               >
                 <MenuItem value="" disabled>
                   Select
@@ -270,20 +238,14 @@ function EmployeeConfig() {
                 <MenuItem value="instructor">Instructor</MenuItem>
                 <MenuItem value="operator">Operator</MenuItem>
               </TextField>
-            </Grid>
-
-            <Grid size={4}>
-              <Typography>Machine Type</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Machine Type"
                 select
                 fullWidth
                 size="small"
                 name="machine_type"
                 value={formValues.machine_type}
                 onChange={handleChange}
-                SelectProps={{ displayEmpty: true }}
+                
               >
                 <MenuItem value="" disabled>
                   Select
@@ -292,22 +254,21 @@ function EmployeeConfig() {
                 <MenuItem value="printing">Printing</MenuItem>
                 <MenuItem value="varnish">Varnish</MenuItem>
               </TextField>
-            </Grid>
-          </Grid>
+          </div>
         </DialogContent>
 
         <DialogActions>
-          <Button color="error" variant="outlined" onClick={handleClose}>
+          <Button color="inherit" variant="outlined" onClick={handleClose}>
             Cancel
           </Button>
-          <Button color="success" variant="contained" onClick={handleSave}>
+          <Button color="primary" variant="contained" onClick={handleSave}>
             {isEdit ? "Update" : "Save"}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Dialog */}
-      <Dialog
+      <Dialog className="na-dialog"
         open={deleteDialog.open}
         onClose={() => setDeleteDialog({ open: false, employee: null })}
       >

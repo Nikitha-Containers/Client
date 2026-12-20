@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Box, Button, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material";
+  TextField, Typography } from "@mui/material";
 import SyncIcon from "@mui/icons-material/Sync";
 import HistoryIcon from "@mui/icons-material/History";
 import server from "../../../../server/server";
@@ -38,7 +38,7 @@ export default function SapControls({ sync, busy }) {
     return () => { current = false; clearInterval(timer); };
   }, [open, page, reload, busy]);
 
-  return <Box sx={{ maxWidth: "100%", textAlign: "right" }}>
+  return <Box className="so-sync">
     <Box sx={{display:"flex", alignItems:"center", justifyContent:"flex-end", flexWrap:"wrap", gap:1}}>
       <Button size="small" disabled={busy} onClick={() => setMode(custom ? "today" : "range")}>
         {custom ? "Use today" : "Choose dates"}
@@ -62,25 +62,34 @@ export default function SapControls({ sync, busy }) {
          (data?.latestStatus === "FAILED" ? " · Latest sync failed" : "") +
          (data?.catchingUp ? " · Recovering missed dates" : ""))}
     </Typography>
-    <Dialog open={open} onClose={()=>setOpen(false)} fullWidth maxWidth="lg">
+    <Dialog className="so-history" open={open} onClose={()=>setOpen(false)} fullWidth maxWidth="md">
       <DialogTitle>Sales order sync history</DialogTitle>
       <DialogContent dividers>
         {error ? <Typography color="error">{error}</Typography> :
           !data || data.page !== page ? "Loading…" : !data.items.length ? "No sync runs yet." :
-          <Table size="small" aria-label="SAP sync history">
-            <TableHead><TableRow>{["Started (IST)","Trigger / User","Date range","Status","Received","Inserted","Updated","Unchanged","SAP ms","DB read ms","DB write ms","Seconds"].map(h=>
-              <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
-            <TableBody>{data.items.map(r=><TableRow key={r._id}>
-              <TableCell>{time(r.startedAt)}</TableCell>
-              <TableCell>{r.trigger}<br/>{r.actor}</TableCell>
-              <TableCell>{r.from}<br/>{r.to}</TableCell>
-              <TableCell style={{color:r.status==="SUCCESS"?"#137252":r.status==="RUNNING"?"#175eb7":"#b63731"}}>
-                {r.status}{r.message && <div>{r.message}</div>}</TableCell>
-              {["received","inserted","updated","unchanged"].map(k=><TableCell key={k}>{r[k] ?? "—"}</TableCell>)}
-              {["sapMs","readMs","writeMs"].map(key=><TableCell key={key}>{r.timings?.[key] ?? "—"}</TableCell>)}
-              <TableCell>{r.finishedAt ? ((Date.parse(r.finishedAt)-Date.parse(r.startedAt))/1000).toFixed(1) : "—"}</TableCell>
-            </TableRow>)}</TableBody>
-          </Table>}
+          data.items.map(run => <article key={run._id} className="so-run">
+            <div className="so-run-title">
+              <strong>{time(run.startedAt)} IST</strong>
+              <span className={"so-tag " + (run.status === "SUCCESS" ? "" : run.status === "RUNNING" ? "live" : "off")}>
+                {run.status}
+              </span>
+              <span>{run.trigger} · {run.actor || "—"}</span>
+            </div>
+            <p>Sync dates　{run.from}{run.to !== run.from && " – " + run.to}</p>
+            {run.message && <p className="so-message">{run.message}</p>}
+            <div className="so-counts">
+              {["received","inserted","updated","unchanged"].map(k =>
+                <div key={k}>{k}<b>{run[k] ?? "—"}</b></div>)}
+            </div>
+            <details>
+              <summary>Timing details · {run.finishedAt ?
+                ((Date.parse(run.finishedAt)-Date.parse(run.startedAt))/1000).toFixed(1) + " s" : "—"}</summary>
+              <div className="so-timing">
+                {["SAP","Database read","Database write"].map((label,i) =>
+                  <span key={label}>{label} · {run.timings?.[["sapMs","readMs","writeMs"][i]] ?? "—"} ms</span>)}
+              </div>
+            </details>
+          </article>)}
       </DialogContent>
       <DialogActions>
         <Button onClick={()=>setReload(n=>n+1)}>Refresh</Button>

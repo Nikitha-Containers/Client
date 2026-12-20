@@ -1,34 +1,23 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ProductionPage, Crew, Process, OutputFields } from "../Production";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import {
   MenuItem,
   Grid,
-  FormGroup,
   Typography,
   TextField,
   Select,
   Modal,
-  ToggleButton,
-  ToggleButtonGroup,
   Button,
   Dialog,
   DialogTitle,
   IconButton,
   DialogContent,
   DialogActions,
-  FormControl,
-  InputLabel,
-  FormHelperText,
 } from "@mui/material";
 
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
-import PlayCircleFilledWhiteIcon from "@mui/icons-material/PlayCircleFilledWhite";
-import StopCircleIcon from "@mui/icons-material/StopCircle";
-import TimerIcon from "@mui/icons-material/Timer";
-import TimerOffIcon from "@mui/icons-material/TimerOff";
 
 import { toast } from "react-toastify";
 import "../../../pages/pagestyle.scss";
@@ -36,24 +25,6 @@ import server from "../../../../server/server";
 import { useEmployee } from "../../../../API/Employee_API";
 
 // Constants
-const COLUMNS = [
-  { label: "Component", w: 100 },
-  { label: "Sheet Size", w: 160 },
-  { label: "No of Sheets", w: 120 },
-  { label: "Source File", w: 110 },
-  { label: "Machine", w: 120 },
-  { label: "Varnish Type", w: 180 },
-  { label: "Plan", w: 160 },
-  { label: "Action", w: 110 },
-  { label: "Start Time", w: 150 },
-  { label: "End Time", w: 130 },
-  { label: "Idle Time", w: 110 },
-  { label: "Total Time", w: 120 },
-  { label: "Status", w: 120 },
-];
-
-const TOTAL_WIDTH = COLUMNS.reduce((sum, c) => sum + c.w, 0);
-
 const PENDING_REASONS = [
   "Material Not Available",
   "Machine Breakdown - Mechanical",
@@ -72,12 +43,7 @@ const COMPONENT_NAMES = [
 ];
 
 // Helper Functions
-const getArtWorkClass = (art) => {
-  if (!art || art === "NA") return "art-badge art-blue";
-  if (art.toLowerCase() === "old") return "art-badge art-red";
-  if (art.toLowerCase() === "new") return "art-badge art-green";
-  return "art-badge";
-};
+
 
 const extractKeysWithSequence = (obj) => {
   if (!obj || typeof obj !== "object") return [];
@@ -146,22 +112,6 @@ const getPlanningDatesWithShifts = (design) => {
 };
 
 // Cell Component
-const Cell = ({ colIndex, children, sx = {} }) => (
-  <Box
-    sx={{
-      minWidth: COLUMNS[colIndex].w,
-      width: COLUMNS[colIndex].w,
-      px: 0.75,
-      display: "flex",
-      alignItems: "center",
-      ...sx,
-    }}
-  >
-    {children}
-  </Box>
-);
-
-// ComponentRow
 const ComponentRow = ({
   component,
   name,
@@ -316,249 +266,14 @@ const ComponentRow = ({
             : timer.coTotalMs;
 
         return (
-          <Box
-            key={index}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              borderBottom: "1px solid #dcdddd",
-              minWidth: TOTAL_WIDTH,
-              py: 0.75,
-              "&:hover": { background: "#fafafa" },
-            }}
-          >
-            {/* Component */}
-            <Cell colIndex={0}>
-              <div className="Box-table-text">{name}</div>
-            </Cell>
-
-            {/* Sheet Size */}
-            <Cell colIndex={1}>
-              <TextField
-                size="small"
-                fullWidth
-                value={`${component?.length} X ${component?.breadth} X ${component?.thickness}`}
-                sx={{ "& .MuiInputBase-input": { fontSize: "14px" } }}
-                disabled
-              />
-            </Cell>
-
-            {/* No of Sheets */}
-            <Cell colIndex={2}>
-              <TextField
-                size="small"
-                fullWidth
-                type="number"
-                label={originalSheets}
-                value={printingteamPrintedSheets}
-                InputLabelProps={{ shrink: true }}
-                sx={{
-                  "& .MuiInputLabel-root.Mui-disabled": { color: "green" },
-                  "& .MuiInputLabel-root": { color: "green" },
-                  "& .MuiInputLabel-root.Mui-focused": { color: "green" },
-                }}
-                disabled
-              />
-            </Cell>
-
-            {/* Source File */}
-            <Cell colIndex={3}>
-              <div
-                className="gray-md-btn"
-                onClick={() => onViewFile(name)}
-                style={{
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <VisibilityIcon fontSize="small" /> View
-              </div>
-            </Cell>
-
-            {/* Machine */}
-            <Cell colIndex={4}>
-              <TextField
-                size="small"
-                fullWidth
-                value={
-                  getPlanningDetails(
-                    design,
-                    name,
-                    process,
-                    "varnish_machine_plan",
-                  ).machine
-                }
-                disabled
-              />
-            </Cell>
-
-            {/* Varnish Type */}
-            <Cell colIndex={5}>
-              <TextField
-                size="small"
-                fullWidth
-                value={process}
-                sx={{ "& .MuiInputBase-input": { fontSize: "14px" } }}
-                disabled
-              />
-            </Cell>
-
-            {/* Plan */}
-            <Cell colIndex={6}>
-              <TextField
-                size="small"
-                fullWidth
-                value={
-                  getPlanningDetails(
-                    design,
-                    name,
-                    process,
-                    "varnish_machine_plan",
-                  ).plan
-                }
-                disabled
-              />
-            </Cell>
-
-            {/* Action */}
-            <Cell colIndex={7} sx={{ gap: 0.25 }}>
-              <PlayCircleFilledWhiteIcon
-                onClick={
-                  timer.status === "IDLE" ? () => handleStart(index) : undefined
-                }
-                style={{
-                  cursor: timer.status === "IDLE" ? "pointer" : "not-allowed",
-                  color: "green",
-                  opacity: timer.status === "IDLE" ? 1 : 0.3,
-                  fontSize: "32px",
-                }}
-              />
-              <StopCircleIcon
-                onClick={
-                  timer.status === "RUNNING"
-                    ? () => handleStop(index)
-                    : undefined
-                }
-                style={{
-                  cursor:
-                    timer.status === "RUNNING" ? "pointer" : "not-allowed",
-                  color: "red",
-                  opacity: timer.status === "RUNNING" ? 1 : 0.3,
-                  fontSize: "30px",
-                }}
-              />
-              {timer.coRunning ? (
-                <TimerOffIcon
-                  onClick={
-                    timer.status === "RUNNING"
-                      ? () => handleCoToggle(index)
-                      : undefined
-                  }
-                  style={{
-                    cursor:
-                      timer.status === "RUNNING" ? "pointer" : "not-allowed",
-                    color: "#0a85cb",
-                    fontSize: "30px",
-                  }}
-                  titleAccess="Stop CO Time"
-                />
-              ) : (
-                <TimerIcon
-                  onClick={
-                    timer.status === "RUNNING"
-                      ? () => handleCoToggle(index)
-                      : undefined
-                  }
-                  style={{
-                    cursor:
-                      timer.status === "RUNNING" ? "pointer" : "not-allowed",
-                    color: "#0a85cb",
-                    opacity: timer.status === "RUNNING" ? 1 : 0.3,
-                    fontSize: "30px",
-                  }}
-                  titleAccess="Start CO Time"
-                />
-              )}
-            </Cell>
-
-            {/* Start Time */}
-            <Cell colIndex={8}>
-              <TextField
-                size="small"
-                fullWidth
-                label={labelStartTime}
-                value={insideLiveTime}
-                InputLabelProps={{ shrink: true }}
-                disabled
-              />
-            </Cell>
-
-            {/* End Time */}
-            <Cell colIndex={9}>
-              <TextField size="small" fullWidth value={endTimeText} disabled />
-            </Cell>
-
-            {/* CO Time */}
-            <Cell colIndex={10}>
-              <TextField
-                size="small"
-                fullWidth
-                value={msToHMS(liveCoMs)}
-                disabled
-              />
-            </Cell>
-
-            {/* Total Time */}
-            <Cell colIndex={11}>
-              <TextField
-                size="small"
-                fullWidth
-                value={totalTimeText}
-                disabled
-              />
-            </Cell>
-
-            {/* Status */}
-            <Cell colIndex={12}>
-              <ToggleButtonGroup
-                value={status}
-                exclusive
-                onChange={(e, val) => handleStatusChange(index, val)}
-                size="small"
-                disabled={timer.status !== "STOPPED"}
-                sx={{ opacity: timer.status !== "STOPPED" ? 0.6 : 1 }}
-              >
-                <ToggleButton
-                  value="Yes"
-                  sx={{
-                    "&.Mui-selected": {
-                      backgroundColor: "green",
-                      color: "white",
-                    },
-                    "&:hover": { backgroundColor: "#008000db" },
-                    "&.Mui-selected:hover": { backgroundColor: "#008000" },
-                  }}
-                >
-                  Yes
-                </ToggleButton>
-                <ToggleButton
-                  value="No"
-                  sx={{
-                    "&.Mui-selected": {
-                      backgroundColor: "red",
-                      color: "white",
-                    },
-                    "&:hover": { backgroundColor: "#ff0000bf" },
-                    "&.Mui-selected:hover": { backgroundColor: "#ff0000" },
-                  }}
-                >
-                  No
-                </ToggleButton>
-              </ToggleButtonGroup>
-            </Cell>
-          </Box>
+          <Process key={index} name={name} component={component} process={process}
+            sheets={printingteamPrintedSheets} calculated={originalSheets} onViewFile={onViewFile}
+            plan={getPlanningDetails(design, name, process, "varnish_machine_plan")}
+            timer={timer} status={status} start={() => handleStart(index)} stop={() => handleStop(index)}
+            toggle={() => handleCoToggle(index)} complete={value => handleStatusChange(index, value)}
+            startTime={timer.startTime ? labelStartTime : ""} clock={insideLiveTime}
+            end={endTimeText} idle={msToHMS(liveCoMs)} total={totalTimeText}
+          />
         );
       })}
     </>
@@ -925,252 +640,17 @@ function EditVarnish() {
   if (!design) return null;
 
   return (
-    <Box className="Dashboard-con">
-      {/* Breadcrumb */}
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div className="main-inner-txts">
-            <Link
-              style={{ color: "#0a85cb", textDecoration: "none" }}
-              to="/varnish_dashboard"
-            >
-              Varnish Dashboard
-            </Link>
-            <KeyboardArrowRightIcon sx={{ color: "#0a85cb" }} />
-            <div>Edit Varnish</div>
-          </div>
-        </Box>
-      </Box>
-
-      <Box className="page-layout" sx={{ marginTop: 2 }}>
-        {/* Top Form Fields */}
-        <Box sx={{ flexGrow: 1 }}>
-          <Grid container spacing={2.5}>
-            {[
-              { label: "Customer Name", value: formData.customer_name },
-              { label: "SO Number", value: formData.saleorder_no },
-              { label: "Total Qty", value: formData.item_quantity },
-              { label: "Sales Person", value: formData.sales_employee },
-              { label: "SP Contact No", value: formData.telephone },
-            ].map(({ label, value }) => (
-              <Grid size={2} key={label}>
-                <FormGroup>
-                  <Typography mb={1}>{label}</Typography>
-                  <TextField size="small" value={value} disabled />
-                </FormGroup>
-              </Grid>
-            ))}
-            <Grid size={2}>
-              <FormGroup>
-                <Typography mb={1}>SO Date</Typography>
-                <TextField
-                  size="small"
-                  type="date"
-                  value={formData.posting_date}
-                  disabled
-                />
-              </FormGroup>
-            </Grid>
-          </Grid>
-        </Box>
-
-        {/*  Assign Operator  */}
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 2,
-            boxShadow:
-              "rgba(0,0,0,0.02) 0px 1px 3px 0px, rgba(27,31,35,0.15) 0px 0px 0px 1px",
-          }}
-        >
-          {/* Title */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              p: 2,
-              borderBottom: "1px solid #ddd",
-            }}
-          >
-            <Typography sx={{ fontSize: "18px", color: "#0a85cb" }}>
-              Assign Operator
-            </Typography>
-
-            {/* Instructor Name */}
-            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
-              <Typography sx={{ mt: 1 }}>Instructor Name :</Typography>
-              <Box>
-                <Select
-                  value={instructorName}
-                  onChange={(e) => {
-                    setInstructorName(e.target.value);
-                    setInstructorError(false);
-                  }}
-                  size="small"
-                  sx={{
-                    width: "180px",
-                    fontSize: "14px",
-                    ...(instructorError && {
-                      "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#d32f2f",
-                      },
-                      "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#d32f2f",
-                      },
-                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "#d32f2f",
-                      },
-                    }),
-                  }}
-                  displayEmpty
-                  error={instructorError}
-                >
-                  <MenuItem value="" disabled>
-                    Select
-                  </MenuItem>
-                  {varnishInstructors.map((emp) => (
-                    <MenuItem key={emp._id} value={emp.emp_id}>
-                      {emp.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {instructorError && (
-                  <FormHelperText sx={{ color: "#d32f2f", mx: "14px" }}>
-                    Required
-                  </FormHelperText>
-                )}
-              </Box>
-            </Box>
-          </Box>
-
-          {/* Operator Rows */}
-          <Box sx={{ p: 2 }}>
-            {planningData.map(({ date, shifts }) => {
-              const shiftOrder = ["General", "Shift 1", "Shift 2", "Shift 3"];
-              return (
-                <Box
-                  key={date}
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: "140px repeat(3, 110px 220px)",
-                    alignItems: "start",
-                    mb: 2,
-                    px: 1,
-                    py: 1,
-                    borderRadius: 1,
-                    "&:hover": { background: "#fafafa" },
-                  }}
-                >
-                  {/* Date */}
-                  <Typography sx={{ mt: 1 }}>{date}</Typography>
-
-                  {shiftOrder
-                    .slice(shifts.includes("General") ? 0 : 1)
-                    .slice(0, 3)
-                    .map((shift) => {
-                      if (!shifts.includes(shift)) return null;
-                      const operatorKey = `${date}_${shift}`;
-                      const hasOperatorError = !!operatorErrors[operatorKey];
-                      return (
-                        <Fragment key={shift}>
-                          <Typography sx={{ mt: 1 }}>{shift}</Typography>
-                          <Box sx={{ pr: 2 }}>
-                            <FormControl
-                              size="small"
-                              sx={{ width: 180 }}
-                              error={hasOperatorError}
-                            >
-                              <InputLabel>Operator Name</InputLabel>
-                              <Select
-                                value={operatorMap[operatorKey] || ""}
-                                onChange={(e) => {
-                                  setOperatorMap((prev) => ({
-                                    ...prev,
-                                    [operatorKey]: e.target.value,
-                                  }));
-                                  setOperatorErrors((prev) => ({
-                                    ...prev,
-                                    [operatorKey]: false,
-                                  }));
-                                }}
-                                label="Operator Name"
-                                sx={{ fontSize: "14px", p: 0.5 }}
-                              >
-                                <MenuItem value="" disabled>
-                                  Select
-                                </MenuItem>
-                                {varnishOperators.map((emp) => (
-                                  <MenuItem key={emp._id} value={emp.emp_id}>
-                                    {emp.name}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                              {hasOperatorError && (
-                                <FormHelperText>Required</FormHelperText>
-                              )}
-                            </FormControl>
-                          </Box>
-                        </Fragment>
-                      );
-                    })}
-                </Box>
-              );
-            })}
-          </Box>
-        </Box>
-
-        {/*  Today's Work Table */}
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 2,
-            boxShadow:
-              "rgba(0,0,0,0.02) 0px 1px 3px 0px, rgba(27,31,35,0.15) 0px 0px 0px 1px",
-          }}
-        >
-          {/* Table Title */}
-          <Box
-            className="Box-table-title"
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              Today's Work - ({new Date().toLocaleDateString()}){" "}
-              <span className={getArtWorkClass(design?.art_work)}>
-                {design?.art_work || "NA"}
-              </span>
-            </div>
-            <button className="gray-md-btn" onClick={handleArtworkView}>
-              <VisibilityIcon style={{ fontSize: 20 }} /> Artwork Image
-            </button>
-          </Box>
-
-          {/* Scrollable Table */}
-          <Box sx={{ overflowX: "auto", width: "100%" }}>
-            {/* Header Row */}
-            <Box
-              sx={{
-                display: "flex",
-                minWidth: TOTAL_WIDTH,
-                background: "#f5f5f5",
-                borderBottom: "2px solid #dcdddd",
-              }}
-            >
-              {COLUMNS.map(({ label, w }) => (
-                <Box
-                  key={label}
-                  sx={{ minWidth: w, width: w, px: 0.75, py: 1.25 }}
-                >
-                  <div className="Box-table-subtitle">{label}</div>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Data Rows */}
+    <Box>
+      <Box>
+        <ProductionPage title="Varnish" dashboard="/varnish_dashboard"
+          order={formData} artwork={design?.art_work} onView={handleArtworkView}
+          onCancel={handleCancel} onPending={() => setOpenPending(true)} onSubmit={() => handleSubmit("FINAL")}>
+        <Crew instructors={varnishInstructors} operators={varnishOperators}
+          {...{ planningData, instructorName, instructorError, setInstructorName, setInstructorError,
+            operatorMap, operatorErrors, setOperatorMap, setOperatorErrors }} />
+        <section className="pr-panel">
+          <div className="pr-title"><h2>Production runs</h2></div>
+          <div className="pr-list">
             {Object.entries(components)
               .filter(([key]) =>
                 Object.keys(design?.components || {}).includes(key),
@@ -1211,141 +691,17 @@ function EditVarnish() {
                   }
                 />
               ))}
-          </Box>
-        </Box>
-
-        {/* Component Output Section */}
-        <Box
-          sx={{
-            background: "#fff",
-            mt: 2,
-            boxShadow:
-              "rgba(0,0,0,0.02) 0px 1px 3px 0px, rgba(27,31,35,0.15) 0px 0px 0px 1px",
-          }}
-        >
-          <Box sx={{ p: 2, borderBottom: "1px solid #ddd" }}>
-            <Typography sx={{ fontSize: "18px", color: "#0a85cb" }}>
-              Component Output
-            </Typography>
-          </Box>
-
-          {/* Header Row */}
-          <Box
-            sx={{
-              display: "flex",
-              px: 2,
-              py: 1,
-              background: "#f5f5f5",
-              borderBottom: "2px solid #dcdddd",
-            }}
-          >
-            {["Component", "Printed Sheets", "Rejected Sheets"].map((h) => (
-              <Box key={h} sx={{ width: 180 }}>
-                <div className="Box-table-subtitle">{h}</div>
-              </Box>
-            ))}
-          </Box>
-
-          {/* Rows */}
-          <Box sx={{ p: 2 }}>
-            {Object.keys(design?.components || {}).map((name) => {
-              const printedError = !!outputErrors[`${name}_printed`];
-              const rejectedError = !!outputErrors[`${name}_rejected`];
-              return (
-                <Box
-                  key={name}
-                  sx={{ display: "flex", alignItems: "flex-start", mb: 2 }}
-                >
-                  {/* Component Name */}
-                  <Typography sx={{ width: 180, mt: 1 }}>{name}</Typography>
-
-                  {/* Printed Sheets */}
-                  <Box sx={{ width: 180, pr: 2 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      value={outputMap[name]?.printed || ""}
-                      error={printedError}
-                      helperText={printedError ? "Required" : ""}
-                      onChange={(e) => {
-                        setOutputMap((prev) => ({
-                          ...prev,
-                          [name]: { ...prev[name], printed: e.target.value },
-                        }));
-                        if (e.target.value !== "") {
-                          setOutputErrors((prev) => ({
-                            ...prev,
-                            [`${name}_printed`]: false,
-                          }));
-                        }
-                      }}
-                    />
-                  </Box>
-
-                  {/* Rejected Sheets */}
-                  <Box sx={{ width: 180, pr: 2 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      value={outputMap[name]?.rejected || ""}
-                      error={rejectedError}
-                      helperText={rejectedError ? "Required" : ""}
-                      onChange={(e) => {
-                        setOutputMap((prev) => ({
-                          ...prev,
-                          [name]: { ...prev[name], rejected: e.target.value },
-                        }));
-                        if (e.target.value !== "") {
-                          setOutputErrors((prev) => ({
-                            ...prev,
-                            [`${name}_rejected`]: false,
-                          }));
-                        }
-                      }}
-                    />
-                  </Box>
-                </Box>
-              );
-            })}
-          </Box>
-        </Box>
-
-        {/* Action Buttons */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "flex-end",
-            p: 2,
-            mt: 2,
-            gap: 2,
-          }}
-        >
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleCancel}
-            sx={{ minWidth: 100 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => setOpenPending(true)}
-            sx={{ minWidth: 100 }}
-          >
-            Pending
-          </Button>
-          <Button
-            variant="contained"
-            color="success"
-            onClick={() => handleSubmit("FINAL")}
-          >
-            Submit
-          </Button>
-        </Box>
+          </div>
+        </section>
+        <section className="pr-panel">
+          <div className="pr-title"><h2>Component output</h2></div>
+          {Object.keys(design?.components || {}).map(name =>
+            <div className="pr-output" key={name}>
+              <strong>{name}</strong>
+              <OutputFields {...{ name, outputMap, outputErrors, setOutputMap, setOutputErrors }} />
+            </div>)}
+        </section>
+        </ProductionPage>
 
         {/* File Preview Modal */}
         <Modal open={open} onClose={handleClose}>
@@ -1357,7 +713,7 @@ function EditVarnish() {
               transform: "translate(-50%, -50%)",
               outline: 0,
               maxWidth: "90vw",
-              maxHeight: "90vh",
+              maxHeight: "90vh", overflow: "auto", width: "min(900px, 90vw)",
             }}
           >
             <img
@@ -1374,20 +730,20 @@ function EditVarnish() {
         </Modal>
 
         {/* Pending Dialog */}
-        <Dialog
+        <Dialog className="pr-dialog"
           open={openPending}
           onClose={() => setOpenPending(false)}
           maxWidth="sm"
           fullWidth
-          PaperProps={{ sx: { borderRadius: "16px" } }}
+          PaperProps={{ sx: { borderRadius: "10px" } }}
         >
           <DialogTitle
             sx={{ display: "flex", justifyContent: "space-between" }}
           >
-            <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+            <Typography variant="h6" fontWeight="bold" color="text.primary">
               Pending
             </Typography>
-            <IconButton
+            <IconButton aria-label="Close"
               onClick={() => setOpenPending(false)}
               sx={{ color: "#3b3b3b" }}
             >
@@ -1397,11 +753,11 @@ function EditVarnish() {
 
           <DialogContent dividers>
             <Grid container spacing={2}>
-              <Grid size={5}>
+              <Grid size={{xs:12,sm:5}}>
                 <Typography>Reason for Pending</Typography>
               </Grid>
-              <Grid size={7}>
-                <Select
+              <Grid size={{xs:12,sm:7}}>
+                <Select inputProps={{"aria-label":"Pending reason"}}
                   fullWidth
                   size="small"
                   value={pendingData?.reason ?? ""}
@@ -1424,10 +780,10 @@ function EditVarnish() {
 
               {pendingData.reason === "Others" && (
                 <>
-                  <Grid size={5}>
+                  <Grid size={{xs:12,sm:5}}>
                     <Typography>Enter Reason</Typography>
                   </Grid>
-                  <Grid size={7}>
+                  <Grid size={{xs:12,sm:7}}>
                     <TextField
                       autoFocus
                       fullWidth
@@ -1451,8 +807,7 @@ function EditVarnish() {
 
           <DialogActions sx={{ justifyContent: "flex-end", p: 2, gap: 2 }}>
             <Button
-              variant="contained"
-              color="error"
+              variant="outlined" color="inherit"
               onClick={() => setOpenPending(false)}
               sx={{ minWidth: 100 }}
             >
@@ -1460,7 +815,7 @@ function EditVarnish() {
             </Button>
             <Button
               variant="contained"
-              color="success"
+              color="primary"
               onClick={() => {
                 if (!pendingData?.reason) {
                   toast.error("Please Select Pending Reason");

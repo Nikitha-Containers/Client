@@ -73,7 +73,8 @@ function Lines({ group, snapshot, show, cancel }) {
   if (!rows) return <LinearProgress />;
   return (
     <div className="so-lines">
-      <table>
+      {!rows.length && <Alert severity="info">No order lines match this filter.</Alert>}
+      <table aria-label={group.name + " sales orders"}>
         <thead>
           <tr>
             {[
@@ -95,19 +96,19 @@ function Lines({ group, snapshot, show, cancel }) {
             const closed = r.status === 0 || r.sap_cancelled;
             return (
               <tr key={r.unique_id}>
-                <td>
+                <td data-label="SO / Line">
                   <button className="so-link" onClick={() => show(r.unique_id)}>
                     {r.saleorder_no} / {r.item_line_no}
                   </button>
                 </td>
-                <td>{date(r.posting_date)}</td>
-                <td>{r.item_code || "—"}</td>
-                <td>{r.item_description || "—"}</td>
-                <td>
+                <td data-label="Order date">{date(r.posting_date)}</td>
+                <td data-label="Item code">{r.item_code || "—"}</td>
+                <td data-label="Description">{r.item_description || "—"}</td>
+                <td data-label="Quantity">
                   <b>{fmt(r.item_quantity)}</b>
                 </td>
-                <td>{date(r.due_date)}</td>
-                <td>
+                <td data-label="Due date">{date(r.due_date)}</td>
+                <td data-label="Status">
                   {closed && (
                     <span className="so-tag off">
                       {r.sap_cancelled ? "SAP cancelled" : "Cancelled"}
@@ -124,9 +125,9 @@ function Lines({ group, snapshot, show, cancel }) {
                     !closed && <span className="so-tag">Active</span>
                   )}
                 </td>
-                <td>
+                <td data-label="Action">
                   <button
-                    aria-label={"Cancel " + r.unique_id}
+                    title="Cancel order line locally" aria-label={"Cancel SO " + r.saleorder_no + " line " + r.item_line_no}
                     disabled={closed}
                     className="so-delete"
                     onClick={() => cancel(r)}
@@ -209,10 +210,10 @@ export default function SyncWithSO() {
     }
   };
   return (
-    <main className="so-customers">
+    <section className="so-customers">
       <div className="so-head">
         <div>
-          <h1>Sync With SO</h1>
+          <h1>Sync with SO</h1>
           <small>
             Last SAP data change ·{" "}
             {lastSync
@@ -224,26 +225,21 @@ export default function SyncWithSO() {
         </div>
         <SapControls sync={sync} busy={isSyncing} />
       </div>
-      <div className="so-summary">
-        <span>
-          <PeopleOutline />
-          <b>{fmt(matched)}</b> customers
-        </span>
-        <span>
-          <AssignmentOutlined />
-          <b>{fmt(stats.lines)}</b> order lines
-        </span>
-        <span>
-          <Inventory2Outlined />
-          <b>{fmt(stats.totalQty)}</b> units
-        </span>
-        <span>
-          <WarningAmber />
-          <b>{fmt(stats.pending)}</b> to review
-        </span>
+      <div className="so-summary" aria-label="Matching orders">
+        {[
+          ["Customers", matched, PeopleOutline],
+          ["Order lines", stats.lines, AssignmentOutlined],
+          ["Total units", stats.totalQty, Inventory2Outlined],
+          ["To review", stats.pending, WarningAmber],
+        ].map(([label, count, Icon]) => (
+          <div key={label}><span>{label}</span><b>{loading ? "…" : fmt(count)}</b><Icon /></div>
+        ))}
       </div>
       <div className="so-head so-tools">
         <h2>Customer orders</h2>
+        {(search || filterStatus !== "all") && (
+          <Button size="small" onClick={() => {setSearch(""); setFilterStatus("all");}}>Clear filters</Button>
+        )}
         <TextField
           size="small"
           placeholder="Search SO, customer, ID or item"
@@ -306,6 +302,7 @@ export default function SyncWithSO() {
             <div className="so-bar">
               <button
                 className="so-expand"
+                aria-label={g.name + " order lines"}
                 aria-expanded={open}
                 onClick={() => toggle(g.key)}
               >
@@ -389,6 +386,6 @@ export default function SyncWithSO() {
           </Button>
         </DialogActions>
       </Dialog>
-    </main>
+    </section>
   );
 }

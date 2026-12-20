@@ -1,24 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { styled } from "@mui/material/styles";
-import Alert from "@mui/material/Alert";
-import Stack from "@mui/material/Stack";
-import { Box, Paper, TextField, Typography } from "@mui/material";
-import LoadingButton from "@mui/lab/LoadingButton";
+import { Alert, Button, IconButton, TextField } from "@mui/material";
+import Visibility from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOff from "@mui/icons-material/VisibilityOffOutlined";
+import Brand from "../../components/Brand";
 import server from "../../../server/server";
 import "../../pages/pagestyle.scss";
 import GoogleAuth from "./GoogleAuth";
 import { setSession } from "./authSession";
-
-const StyledPaper = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(4),
-  maxWidth: 400,
-  width: "100%",
-  borderRadius: theme.spacing(2),
-  boxShadow: "0px 10px 25px rgba(0, 0, 0, 0.1)",
-  backgroundColor: "#fff",
-  textAlign: "center",
-}));
 
 function Login() {
   const navigate = useNavigate();
@@ -69,78 +58,41 @@ function Login() {
     }
   };
 
-  // Custom function end here
+  const [visible, setVisible] = useState(false);
+
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        background: "#fff",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-      className="loginBackgroung"
-    >
-      <Box className="innerLoginBox">
-        {getAuthPage ? (
-          <GoogleAuth />
-        ) : (
-          <StyledPaper>
-            <Typography
-              variant="h5"
-              mb={2.5}
-              fontWeight="500"
-              sx={{ fontFamily: "poppins , sans-serif" }}
-            >
-              Welcome
-            </Typography>
-
-            <Stack sx={{ width: "100%", marginBottom: 2 }} spacing={2}>
-              {getLoginDetails && (
-                <Alert severity="error">{getLoginDetails}</Alert>
-              )}
-            </Stack>
-
+    <div className="nk-signin">
+      <section className="nk-panel">
+        <div className="nk-art" aria-hidden="true">
+          <div className="nk-tins"><i /><i /><i /></div>
+          <div>DESIGN　 /　 PLANNING　 /　 PRODUCTION</div>
+        </div>
+        <div className="nk-auth">
+          <Brand />
+          {getAuthPage ? <GoogleAuth /> :
             <form onSubmit={handleLogin}>
-              <TextField
-                label="Emp ID"
-                variant="outlined"
-                fullWidth
-                autoFocus
-                margin="normal"
+              <h1>Sign in</h1>
+              <p>Use your employee ID to access your workspace.</p>
+              {getLoginDetails && <Alert severity="error">{getLoginDetails}</Alert>}
+              <TextField label="Employee ID" autoComplete="username" fullWidth
                 value={getLoginVal.empID}
-                onChange={(e) =>
-                  setLoginVal({ ...getLoginVal, empID: e.target.value })
-                }
-              />
-
-              <TextField
-                label="Password"
-                type="password"
-                variant="outlined"
-                fullWidth
-                margin="normal"
-                value={getLoginVal.password}
-                onChange={(e) =>
-                  setLoginVal({ ...getLoginVal, password: e.target.value })
-                }
-              />
-
-              <LoadingButton
-                type="submit"
-                fullWidth
-                loading={loading}
-                variant="contained"
-                sx={{ mt: 3, py: 1.5, fontWeight: "bold" }}
-                disabled={loading}
-              >
-                Login
-              </LoadingButton>
-            </form>
-          </StyledPaper>
-        )}
-      </Box>
-    </Box>
+                onChange={e => setLoginVal({ ...getLoginVal, empID: e.target.value })} />
+              <TextField label="Password" type={visible ? "text" : "password"}
+                autoComplete="current-password" fullWidth value={getLoginVal.password}
+                onChange={e => setLoginVal({ ...getLoginVal, password: e.target.value })}
+                InputProps={{ endAdornment: (
+                  <IconButton aria-label={visible ? "Hide password" : "Show password"}
+                    onClick={() => setVisible(!visible)} edge="end">
+                    {visible ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                ) }} />
+              <Button type="submit" variant="contained" disabled={loading} fullWidth sx={{ py: 1.5 }}>
+                {loading ? "Signing in…" : "Sign in"}
+              </Button>
+            </form>}
+        </div>
+      </section>
+    </div>
   );
 }
 

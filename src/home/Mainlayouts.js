@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Box } from "@mui/material";
+import { SIDEBAR_MENU } from "./components/sidebarMenu";
+import { Drawer, useMediaQuery } from "@mui/material";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import TopBar from "./components/Topbar";
 import Sidebar from "./components/Sidebar";
-import Default_Dashboard from "./pages/dashboard/DefaultDashboard";
+import DefaultDashboard from "./pages/dashboard/DefaultDashboard";
 import Login from "./pages/login/Login";
 import PrivateRoute from "./PrivateRouter";
 import NotFound from "./NotFound";
@@ -20,32 +21,52 @@ function Mainlayouts() {
 
   const notfound = sessionStorage.getItem("isLoggedIn");
 
-  const handleToggleSidebar = () => {
-    setIsSidebarCollapsed((prev) => !prev);
-  };
+  const mobile = useMediaQuery("(max-width: 850px)");
+  const [open, setOpen] = useState(false);
+  const showShell = !isLoginPage && Boolean(notfound);
+  const menus =
+    SIDEBAR_MENU[access]?.filter((menu) => menuPages.includes(menu.key)) || [];
+  const active = menus.find(
+    (menu) =>
+      menu.path === location.pathname ||
+      menu.matchRoutes?.some((path) => location.pathname.startsWith(path)),
+  );
+  const sidebar = (
+    <Sidebar
+      compact={!mobile && isSidebarCollapsed}
+      menus={menus}
+      active={active}
+      onSelect={() => setOpen(false)}
+    />
+  );
 
   return (
-    <Box>
+    <div className="nk-layout">
       <Toast />
-      {!isLoginPage && notfound && (
-        <TopBar onToggleSidebar={handleToggleSidebar} />
-      )}
-
-      <Box sx={{ display: "flex", flexWrap: "nowrap" }}>
-        {!isLoginPage && notfound && (
-          <Box
-            sx={{
-              width: isSidebarCollapsed ? "0px" : "310px",
-              transition: "width 0.3s ease",
-              overflow: "hidden",
-              flexShrink: 0,
-            }}
-          >
-            <Sidebar isCollapsed={isSidebarCollapsed} />
-          </Box>
+      {showShell &&
+        (mobile ? (
+          <Drawer open={open} onClose={() => setOpen(false)}>
+            {sidebar}
+          </Drawer>
+        ) : (
+          sidebar
+        ))}
+      <div className="nk-work">
+        {showShell && (
+          <TopBar
+            access={access}
+            expanded={mobile ? open : !isSidebarCollapsed}
+            title={
+              active?.label || location.pathname.slice(1).replaceAll("_", " ")
+            }
+            onToggleSidebar={() =>
+              mobile
+                ? setOpen(!open)
+                : setIsSidebarCollapsed(!isSidebarCollapsed)
+            }
+          />
         )}
-
-        <Box sx={{ flexGrow: 1, overflowY: "auto", padding: 0 }}>
+        <main>
           <Routes>
             <Route
               path="/"
@@ -78,16 +99,16 @@ function Mainlayouts() {
               path="/Default_dashboard"
               element={
                 <PrivateRoute>
-                  <Default_Dashboard />
+                  <DefaultDashboard />
                 </PrivateRoute>
               }
             />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </Box>
-      </Box>
-    </Box>
+        </main>
+      </div>
+    </div>
   );
 }
 

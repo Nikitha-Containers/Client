@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import AdminList from "../admin/AdminList";
 import server from "../../../server/server";
 import Box from "@mui/material/Box";
 import {
@@ -15,22 +15,17 @@ import {
   IconButton,
   Tab,
   Tabs,
-  Grid,
   MenuItem,
   Select,
-  ListItemText,
   InputAdornment,
 } from "@mui/material";
 import "../../pages/pagestyle.scss";
 import Checkbox from "@mui/material/Checkbox";
 import EditIcon from "@mui/icons-material/Edit";
-import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
+import PersonOffOutlined from "@mui/icons-material/PersonOffOutlined";
 import DeleteIcon from "@mui/icons-material/Delete";
 import Visibility from "@mui/icons-material/Visibility";
-import OutlinedInput from "@mui/material/OutlinedInput";
-import AddSharpIcon from "@mui/icons-material/AddSharp";
-import { MaterialReactTable } from "material-react-table";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 
@@ -38,7 +33,6 @@ const UserDialog = React.memo(
   ({
     pages,
     isEdit,
-    MenuProps,
     openDialog,
     handleSave,
     formValues,
@@ -49,12 +43,12 @@ const UserDialog = React.memo(
     toggleShowPassword,
   }) => {
     return (
-      <Dialog
+      <Dialog className="na-dialog"
         open={openDialog}
         onClose={handleClose}
         fullWidth
         maxWidth="sm"
-        PaperProps={{ sx: { borderRadius: "16px" } }}
+        PaperProps={{ sx: { borderRadius: "10px" } }}
       >
         <DialogTitle
           sx={{
@@ -62,64 +56,38 @@ const UserDialog = React.memo(
             justifyContent: "space-between",
           }}
         >
-          <Typography variant="h6" fontWeight="bold" color="#0a85cb">
+          <Typography variant="h6" fontWeight="bold" color="text.primary">
             {isEdit ? "Edit User" : "Add New User"}
           </Typography>
-          <IconButton onClick={handleClose} sx={{ color: "#3b3b3b" }}>
+          <IconButton aria-label="Close" onClick={handleClose} sx={{ color: "#3b3b3b" }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
         <DialogContent dividers>
-          <Grid container spacing={2}>
-            {/* Employee ID */}
-            <Grid size={4}>
-              <Typography>Employee ID</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+          <div className="na-fields">
+            <TextField label="Employee ID"
                 size="small"
                 fullWidth
                 name="empID"
                 value={formValues.empID || ""}
                 onChange={handleChange}
               />
-            </Grid>
-
-            {/* Employee Name */}
-            <Grid size={4}>
-              <Typography>Employee Name</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Employee Name"
                 size="small"
                 fullWidth
                 name="empName"
                 value={formValues.empName || ""}
                 onChange={handleChange}
               />
-            </Grid>
-
-            {/* Employee Name */}
-            <Grid size={4}>
-              <Typography>Ip Address</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="IP address"
                 size="small"
                 fullWidth
                 name="ipAddress"
                 value={formValues.ipAddress || ""}
                 onChange={handleChange}
               />
-            </Grid>
-
-            {/* Email */}
-            <Grid size={4}>
-              <Typography>Email</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Email"
                 size="small"
                 type="email"
                 fullWidth
@@ -127,14 +95,7 @@ const UserDialog = React.memo(
                 value={formValues.email || ""}
                 onChange={handleChange}
               />
-            </Grid>
-
-            {/* Password */}
-            <Grid size={4}>
-              <Typography>Password</Typography>
-            </Grid>
-            <Grid size={8}>
-              <TextField
+            <TextField label="Password"
                 size="small"
                 fullWidth
                 type={showPassword ? "text" : "password"}
@@ -148,21 +109,15 @@ const UserDialog = React.memo(
                 InputProps={{
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton onClick={toggleShowPassword}>
+                      <IconButton aria-label={showPassword ? "Hide password" : "Show password"} onClick={toggleShowPassword}>
                         {showPassword ? <VisibilityOff /> : <Visibility />}
                       </IconButton>
                     </InputAdornment>
                   ),
                 }}
               />
-            </Grid>
-
-            {/* Department */}
-            <Grid size={4}>
-              <Typography>Department</Typography>
-            </Grid>
-            <Grid size={8}>
-              <Select
+            <div className="na-dept"><small>Department</small>
+              <Select inputProps={{"aria-label":"Department"}}
                 size="small"
                 fullWidth
                 name="department"
@@ -177,11 +132,11 @@ const UserDialog = React.memo(
                 }}
               >
                 <MenuItem value="" disabled>
-                  Select
+                  Select department
                 </MenuItem>
                 <MenuItem value={"Designing"}>Designing</MenuItem>
                 <MenuItem value={"Printing Manager"}>Printing Manager</MenuItem>
-                <MenuItem value={"Flim Plate"}>Flim Plate</MenuItem>
+                <MenuItem value={"Flim Plate"}>Film Plate</MenuItem>
                 <MenuItem value={"Planning"}>Planning</MenuItem>
                 <MenuItem value={"Coating"}>Coating</MenuItem>
                 <MenuItem value={"Printing"}>Printing</MenuItem>
@@ -190,45 +145,22 @@ const UserDialog = React.memo(
                 <MenuItem value={"Dispatch"}>Dispatch</MenuItem>
                 <MenuItem value={"Stores"}>Stores</MenuItem>
               </Select>
-            </Grid>
-
-            {/* Department */}
-            <Grid size={4}>
-              <Typography>Pages</Typography>
-            </Grid>
-            <Grid size={8}>
-              <Select
-                size="small"
-                fullWidth
-                multiple
-                name="pages"
-                value={formValues.pages || []}
-                displayEmpty
-                input={<OutlinedInput />}
-                renderValue={(selected) => {
-                  if (!selected || selected.length === 0) {
-                    return <em>Select</em>;
-                  }
-                  return selected.join(", ");
-                }}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setFormValues((prev) => ({
-                    ...prev,
-                    pages: typeof value === "string" ? value.split(",") : value,
-                  }));
-                }}
-                MenuProps={MenuProps}
-              >
-                {(pages[formValues.department] || []).map((val) => (
-                  <MenuItem key={val} value={val}>
-                    <Checkbox checked={formValues?.pages?.includes(val)} />
-                    <ListItemText primary={val} />
-                  </MenuItem>
-                ))}
-              </Select>
-            </Grid>
-          </Grid>
+            </div>
+            <fieldset className="na-pages">
+              <legend>Page access</legend>
+              {!formValues.department && <small>Select a department to see its pages.</small>}
+              {(pages[formValues.department] || []).map(val => (
+                <label key={val}>
+                  <Checkbox size="small" checked={formValues.pages.includes(val)}
+                    onChange={e=>{
+                      const checked = e.target.checked;
+                      setFormValues(prev=>({...prev,pages:checked ? [...prev.pages,val] : prev.pages.filter(v=>v!==val)}));
+                    }} />
+                  {val === "Sheet Taken" ? "Sheet Store" : val}
+                </label>
+              ))}
+            </fieldset>
+          </div>
         </DialogContent>
 
         <DialogActions
@@ -243,7 +175,7 @@ const UserDialog = React.memo(
           <Button
             onClick={handleClose}
             variant="outlined"
-            color="error"
+            color="inherit"
             sx={{
               borderRadius: "8px",
             }}
@@ -253,7 +185,7 @@ const UserDialog = React.memo(
           <Button
             onClick={handleSave}
             variant="contained"
-            color="success"
+            color="primary"
             sx={{
               borderRadius: "8px",
             }}
@@ -269,12 +201,12 @@ const UserDialog = React.memo(
 // Delete Confirmation Dialog
 const DeleteConfirmationDialog = ({ open, onClose, onConfirm, user }) => {
   return (
-    <Dialog
+    <Dialog className="na-dialog"
       open={open}
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{ sx: { borderRadius: "16px" } }}
+      PaperProps={{ sx: { borderRadius: "10px" } }}
     >
       <DialogTitle>
         <Typography sx={{ fontWeight: "bold", color: "#d32f2f" }}>
@@ -283,8 +215,8 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, user }) => {
       </DialogTitle>
       <DialogContent>
         <Typography>
-          Are you sure you want to permanently delete user :{" "}
-          <strong>{user?.empName}</strong> ?
+          Permanently delete the account for{" "}
+          <strong>{user?.empName}</strong>?
         </Typography>
       </DialogContent>
       <DialogActions
@@ -321,26 +253,6 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, user }) => {
   );
 };
 
-function getStyles(name, personName, theme) {
-  return {
-    fontWeight: personName.includes(name)
-      ? theme.typography.fontWeightMedium
-      : theme.typography.fontWeightRegular,
-  };
-}
-
-const ITEM_HEIGHT = 48;
-const ITEM_PADDING_TOP = 8;
-
-const MenuProps = {
-  PaperProps: {
-    style: {
-      maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
-      width: 250,
-    },
-  },
-};
-
 const pageConfig = {
   Designing: ["Dashboard", "Sheet Taken", "Sync With SO"],
   "Printing Manager": ["Dashboard", "Sheet Taken"],
@@ -357,6 +269,7 @@ const pageConfig = {
 // CreateUser Component
 function CreateUser() {
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [openDialog, setOpenDialog] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -383,7 +296,7 @@ function CreateUser() {
     pages: [],
   });
 
-  const theme = useTheme();
+
 
   useEffect(() => {
     fetchUsers();
@@ -407,11 +320,14 @@ function CreateUser() {
 
   // API functions
   const fetchUsers = async () => {
+    setLoading(true);
     try {
       const response = await server.get("/user/all");
       setUsers(response.data.allUsers);
     } catch (error) {
       showSnackbar("Failed to fetch users", "error");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -628,12 +544,15 @@ function CreateUser() {
       id: 5,
       accessorKey: "sidemenus",
       header: "Pages",
+      Cell: ({cell}) => <div className="na-tags">{String(cell.getValue() || "").split(",").filter(Boolean).map(page=>
+        <span key={page}>{page === "Sheet Taken" ? "Sheet Store" : page}</span>)}</div>,
       size: 30,
     },
     {
       id: 6,
       accessorKey: "actions",
       header: "Actions",
+      enableSorting:false, enableColumnFilter:false, enableColumnActions:false,
       size: 30,
       Header: () => (
         <Box sx={{ textAlign: "center", width: "100%" }}>Actions</Box>
@@ -659,11 +578,11 @@ function CreateUser() {
           {userType === "active" ? (
             <IconButton
               onClick={() => handleStatusChange(row.original, "deactivate")}
-              color="error"
+              color="warning"
               title="Deactivate User"
               size="small"
             >
-              <DeleteIcon />
+              <PersonOffOutlined />
             </IconButton>
           ) : (
             <>
@@ -696,126 +615,21 @@ function CreateUser() {
   };
 
   return (
-    <Box className="Dashboard-con">
-      <Box className="breadcrump-con">
-        <Box className="main-title">
-          <div>User Management</div>
-          <Link className="green-md-btn" onClick={handleOpen}>
-            <AddSharpIcon /> Add User
-          </Link>
-        </Box>
-      </Box>
-
-      <Box className="page-layout">
-        <Box sx={{ mt: 3 }}>
-          {/* Tabs for Active/Inactive Users */}
-          <Box sx={{ width: "100%", mb: 3 }}>
-            <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 2 }}>
-              <Tab
-                label={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Typography sx={{ textTransform: "none" }}>
-                      Active Users - ({activeUsers.length})
-                    </Typography>
-                  </Box>
-                }
-              />
-              <Tab
-                label={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Typography sx={{ textTransform: "none" }}>
-                      Inactive Users - ({inactiveUsers.length})
-                    </Typography>
-                  </Box>
-                }
-              />
-            </Tabs>
-
-            {/* Active Users Table */}
-            {activeTab === 0 && (
-              <MaterialReactTable
-                columns={getColumns("active")}
-                data={activeUsers}
-                positionActionsColumn="last"
-                initialState={{
-                  showGlobalFilter: true,
-                }}
-                muiTableHeadCellProps={{
-                  align: "center",
-                  sx: {
-                    backgroundColor: "#f5f7f9",
-                    color: "#000",
-                    fontWeight: "bold",
-                  },
-                }}
-                muiTableBodyCellProps={{
-                  align: "center",
-                }}
-                muiTableBodyRowProps={{
-                  sx: {
-                    cursor: "pointer",
-                    "&:hover": {
-                      backgroundColor: "rgba(0, 0, 0, 0.04)",
-                    },
-                  },
-                }}
-                muiTableFooterCellProps={{
-                  sx: {
-                    backgroundColor: "#f5f7f9",
-                    color: "#000",
-                    fontWeight: 500,
-                  },
-                }}
-              />
-            )}
-
-            {/* Inactive Users Table */}
-            {activeTab === 1 && (
-              <MaterialReactTable
-                columns={getColumns("inactive")}
-                data={inactiveUsers}
-                positionActionsColumn="last"
-                initialState={{
-                  showGlobalFilter: true,
-                }}
-                muiTableHeadCellProps={{
-                  align: "center",
-                  sx: {
-                    backgroundColor: "#f5f7f9",
-                    color: "#000",
-                    fontWeight: "bold",
-                  },
-                }}
-                muiTableBodyCellProps={{
-                  align: "center",
-                }}
-                muiTableBodyRowProps={{
-                  sx: {
-                    cursor: "pointer",
-                    "&:hover": {
-                      backgroundColor: "rgba(0, 0, 0, 0.04)",
-                    },
-                  },
-                }}
-                muiTableFooterCellProps={{
-                  sx: {
-                    backgroundColor: "#f5f7f9",
-                    color: "#000",
-                    fontWeight: 500,
-                  },
-                }}
-              />
-            )}
-          </Box>
-        </Box>
-      </Box>
+    <Box>
+      <AdminList title="User management" entity="user" onAdd={handleOpen}
+        view={activeTab === 0 ? "Active" : "Inactive"} loading={loading}
+        columns={getColumns(activeTab === 0 ? "active" : "inactive")}
+        rows={activeTab === 0 ? activeUsers : inactiveUsers}>
+        <Tabs value={activeTab} onChange={handleTabChange} aria-label="Account status">
+          <Tab label={"Active (" + activeUsers.length + ")"} />
+          <Tab label={"Inactive (" + inactiveUsers.length + ")"} />
+        </Tabs>
+      </AdminList>
 
       {/* User Dialog */}
       <UserDialog
         pages={pageConfig}
-        theme={theme}
         isEdit={isEdit}
-        MenuProps={MenuProps}
         handleSave={handleSave}
         formValues={formValues}
         openDialog={openDialog}

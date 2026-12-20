@@ -1,9 +1,5 @@
-import React from 'react'
+import DashboardLinks from "../DashboardLinks";
 
-function Stores_dashboard() {
-  return (
-    <div>Stores_dashboard</div>
-  )
+export default function StoresDashboard() {
+  return <DashboardLinks title="Stores dashboard" />;
 }
-
-export default Stores_dashboard
