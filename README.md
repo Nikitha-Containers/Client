@@ -1,70 +1,30 @@
-# Getting Started with Create React App
+# Nikita Containers frontend · Phase 8
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Use Node.js 22.12+ or 24 LTS with npm. React and React DOM remain at 19.1.0.
+Extract into a new folder so old CRA files cannot shadow the JSX modules.
 
-## Available Scripts
+## Run locally
 
-In the project directory, you can run:
+1. Start the backend as described in the root README.
+2. In this folder run `npm ci` and `npm run dev`. The `npm start` alias also works.
+3. Open http://localhost:5173. This port is fixed. Stop any previous client first.
 
-### `npm start`
+## Environment
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Development connects to http://localhost:8001. Production defaults to the origin serving the client. No frontend environment file is required for those defaults.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+For a separate host, copy .env.example to .env.production.local and set VITE_API_URL to the API base address. VITE_IMAGE_URL defaults to the same base. VITE_SOCKET_URL defaults to the API origin. Override either if served separately. Use .env.development.local for development overrides. Restart dev or rebuild production after edits. Never put passwords, JWT secrets, database credentials or SAP settings in VITE_ variables. They are public.
 
-### `npm test`
+## Build and deploy
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Run `npm run build` here. The output is frontend/build. For the existing Express host, deploy its contents into backend/build alongside app.js, preserving backend/.env and uploads. Start the server from backend. For a separate web host deploy at the domain root, enable SPA fallback to index.html for client routes and configure the API and socket host before building.
 
-### `npm run build`
+`npm run preview` serves the compiled UI locally. To test with a separate local API set VITE_API_URL=http://localhost:8001 in .env.production.local before that test build. Remove the override and rebuild before deploying.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Smoke checks
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Check login, OTP and logout, department permissions, direct route reload, machine calendar, customer-wise SO review and Excel import/export with a test account and test data. Verify real-time updates between two sessions before rollout.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Review copy
 
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+This independent client uses the uploaded application source with the Phase 8 dependency set, including React 19.1.0, MUI 7 and FullCalendar 6. It uses vite.config.js with ES modules. Unused Vite demo files and the newer template ESLint setup are omitted. Extract to a fresh folder and run npm ci. Keep any private environment overrides outside the archive. The backend is unchanged and is not included.

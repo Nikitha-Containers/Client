@@ -1,5 +1,5 @@
 /* Side Menu Style Start Here */
-@import "./variables";
+@use "./variables" as *;
 @import url("https://geisthub.vercel.app/font/variable.css");
 
 .css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input.Mui-disabled {

@@ -164,7 +164,7 @@ export const SIDEBAR_MENU = {
       path: "/dispatch_dashboard",
       icon: DashboardCustomizeRoundedIcon,
       key: "Dashboard",
-      matchRoutes: ["/dispatch_dashboard", "/edit_editdispatch"],
+      matchRoutes: ["/dispatch_dashboard", "/edit_dispatch"],
     },
     {
       label: "Sheet Store",
@@ -194,6 +194,12 @@ export const SIDEBAR_MENU = {
       label: "Admin Dashboard",
       path: "/admin_dashboard",
       icon: AdminPanelSettingsIcon,
+      key: "All",
+    },
+    {
+      label: "Management",
+      path: "/management_dashboard",
+      icon: DashboardIcon,
       key: "All",
     },
     {

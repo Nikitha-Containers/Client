@@ -1,0 +1,144 @@
+.nk-top .nb-bell .MuiBadge-badge {
+  color: white;
+  font-size: 11px;
+}
+.nb-panel.MuiPaper-root {
+  width: min(430px, 100vw);
+  color: #162f49;
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+}
+.nb-head,
+.nb-controls,
+.nb-pages {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  gap: 6px;
+}
+.nb-head > div,
+.nb-controls button:nth-child(2) {
+  margin-right: auto;
+}
+.nb-head h2 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+.nb-panel small {
+  font-size: 12px;
+  color: #556c81;
+}
+.nb-controls,
+.nb-pages {
+  padding: 10px 14px;
+  border-block: 1px solid #dce6f1;
+}
+.nb-pages {
+  justify-content: space-between;
+}
+.nb-controls button[aria-pressed] {
+  border: 0;
+  font:
+    600 13px Inter,
+    sans-serif;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  background: transparent;
+  color: #455e73;
+}
+.nb-controls button[aria-pressed="true"] {
+  background: #e3f2ff;
+  color: #0066ac;
+}
+.nb-controls .MuiButton-root {
+  text-transform: none;
+}
+.nb-list {
+  overflow: auto;
+  flex: 1;
+}
+.nb-item {
+  cursor: pointer;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 38px minmax(0, 1fr) 9px;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid #e2eaf3;
+  background: white;
+  text-align: left;
+  color: inherit;
+  padding: 17px;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.nb-item > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.nb-item small {
+  margin-top: 5px;
+}
+.nb-item strong {
+  font-weight: 600;
+}
+.nb-unread {
+  background: #f3f9ff;
+}
+.nb-unread i {
+  background: #0072bc;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  margin-top: 6px;
+}
+.nb-item:hover {
+  background: #e6f3ff;
+}
+.nb-item:focus-visible {
+  outline: 2px solid #0072bc;
+  outline-offset: -2px;
+}
+.nb-icon {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  background: #dceeff;
+  color: #0068b1;
+  border-radius: 12px;
+}
+.nb-late {
+  background: #ffe7e3;
+  color: #bd321d;
+}
+.nb-pending {
+  background: #ffefcd;
+  color: #915207;
+}
+.nb-handover {
+  background: #d7f5e8;
+  color: #00724c;
+}
+.nb-empty {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 80px 12px;
+  color: #547188;
+}
+.nb-empty svg {
+  font-size: 36px;
+}
+@media (max-width: 355px) {
+  .nb-controls {
+    gap: 0;
+    padding: 8px;
+  }
+  .nb-controls button[aria-pressed] {
+    padding: 7px;
+  }
+}

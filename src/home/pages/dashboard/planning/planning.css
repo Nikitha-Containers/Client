@@ -1,0 +1,77 @@
+.np-editor {container-type:inline-size;padding:22px clamp(12px,2vw,32px);color:#152b42}
+.np-header,.np-header>div,.np-section-title,.np-machine,.np-jump,.np-jump button,.np-editor footer,.np-customer,.np-view {
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.np-header h1,.np-section-title h2 {font:650 24px/1.3 Inter,sans-serif;letter-spacing:-.6px;margin:0}
+.np-header>div {margin-left:auto}
+.np-header a,.np-order,.np-panel,.np-editor footer {
+ background:white;border:1px solid #dbe5ed;border-radius:10px;
+}
+.np-header a {display:grid;place-items:center;color:#345672;height:34px;width:34px}
+.np-order,.np-compare {display:grid;gap:16px;margin:18px 0;padding:18px}
+.np-order {grid-template-columns:1fr 1fr 1.7fr .85fr 1.25fr 1.25fr}
+.np-order dt,.np-machine,.np-compare dt {font-size:13px;color:#54687c}
+.np-order dd,.np-compare dd {font-weight:600;margin:6px 0 0;overflow-wrap:anywhere}
+.np-jump {gap:8px}
+.np-jump button,.np-view {font:550 13px Inter,sans-serif;cursor:pointer;border:0;color:#0067a9;background:none;gap:5px;padding:4px}
+.np-jump button {text-transform:capitalize;padding:5px 9px;border-radius:6px}
+.np-jump button:hover,.np-view:hover {background:#dfedfb}
+.np-jump b {display:grid;place-items:center;border-radius:50%;background:#dcedfc;font-size:12px;height:22px;width:22px}
+.np-panel {margin:14px 0;scroll-margin-top:74px}
+.np-section-title {padding:14px 18px;justify-content:space-between}
+.np-section-title h2 {font-size:17px;letter-spacing:-.35px}
+.np-machine .MuiInputBase-root {font-size:13px}
+.np-grid {display:grid;grid-template-columns:1fr 1.3fr .7fr 74px 1.25fr 147px 147px 90px 40px;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid #e4ebf0;font-size:13px}
+.np-grid>div {min-width:0;overflow-wrap:anywhere}
+.np-labels {background:#f5f8fb;font:600 12px Inter,sans-serif;color:#405870}
+.np-name {font-weight:600}
+.np-row:focus-within {background:#f4faff}
+.np-rows:empty:before {content:"No components for this process.";display:block;padding:16px;color:#54687c}
+.np-field .MuiFormControl-root {width:100%}
+.np-field input {font-size:13px;padding:9px 7px;min-width:0}
+.np-field input:disabled {-webkit-text-fill-color:#425970;background:#f4f7fa}
+.np-editor footer {position:sticky;bottom:0;z-index:3;padding:12px 18px;box-shadow:0 -3px 12px #16385208}
+.np-editor footer button:first-child {margin-right:auto}
+.np-editor footer button {min-width:94px}
+.np-dialog .MuiDialog-paper {border-radius:10px}
+.np-dialog .MuiDialogTitle-root,.np-dialog .MuiDialogTitle-root .MuiTypography-root {font:650 18px Inter,sans-serif;color:#152b42}
+.np-dialog .MuiDialogActions-root {padding:14px 20px;gap:6px;flex-wrap:wrap}
+.np-customer {justify-content:space-between;font-size:16px}
+.np-customer span {background:#e5f3ff;color:#00629f;border-radius:16px;padding:5px 12px;font-size:13px}
+.np-compare {grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f8fc;border:1px solid #dbe5ed;border-radius:8px}
+.np-compare dd {font-size:22px;font-variant-numeric:tabular-nums}
+.np-compare div:last-child dd {color:#0067a9}
+.np-table {overflow:auto}
+.np-table th {background:#f5f8fb;font-size:12px;font-weight:600;white-space:nowrap}
+.np-table td {padding-block:10px;font-size:13px}
+.np-table tr:hover td {background:#f7fbff}
+@container (max-width:1040px) {
+ .np-order {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .np-labels {display:none}
+ .np-row {grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:14px}
+ .np-row>div:before {display:block;content:attr(data-label);font:500 12px Inter,sans-serif;color:#54687c;margin-bottom:6px}
+ .np-row>div:nth-child(5) {grid-column:span 2}
+ .np-field input {box-sizing:border-box;height:38px}
+}
+@container (max-width:680px) {
+ .np-order,.np-row {grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:12px}
+ .np-header h1 {font-size:20px}
+ .np-header>div {margin:0;gap:6px}
+ .np-header button {font-size:12px}
+ .np-jump {gap:2px}
+ .np-jump button {font-size:12px;padding:4px 3px}
+ .np-editor footer {padding:10px;gap:6px}
+ .np-editor footer button {min-width:0;padding:7px 12px}
+ .np-section-title {padding:12px}
+ .np-machine {gap:6px}
+}
+@media(max-width:600px) {
+ .np-dialog .MuiDialog-paper {margin:10px;width:calc(100% - 20px)}
+ .np-dialog .MuiDialogContent-root {padding:14px}
+ .np-compare {gap:8px;padding:10px}
+ .np-compare dt {font-size:12px}
+ .np-compare dd {font-size:16px}
+}
+.nk-work>main:has(>.np-editor) {overflow:visible}
+.np-row {scroll-margin:80px 0}
+.np-editor input {scroll-margin:100px 0}
