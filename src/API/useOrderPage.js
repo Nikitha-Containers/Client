@@ -44,6 +44,8 @@ export default function useOrderPage(endpoint = "/sap/orders") {
       .get(endpoint, { params: query, signal })
       .then(({ data }) => {
         if (signal.aborted) return;
+        if (!Array.isArray(data?.data) || !Number.isInteger(data.page))
+          throw Error("Invalid order response");
         if (data.page !== query.page) {
           setQuery((prev) => ({ ...prev, page: data.page }));
           return;
@@ -97,6 +99,18 @@ export default function useOrderPage(endpoint = "/sap/orders") {
   };
   return {
     snapshot: result,
+    view: query.view || "customers",
+    stage: query.stage || "",
+    selectView: (view) =>
+      setQuery((p) => ({
+        ...p,
+        view,
+        flat: view === "customers" ? "0" : "1",
+        status: "all",
+        stage: "",
+        page: 1,
+      })),
+    setStage: (stage) => setQuery((p) => ({ ...p, stage, page: 1 })),
     filtered: result.data,
     stats: result.stats,
     lastSync: result.lastSync,

@@ -1,293 +1,68 @@
-.nk-work > main:has(.pr-page) {
-  overflow: visible;
+.nk-work>main:has(.pr-page) {overflow:visible}
+.pr-page {container-type:inline-size;padding:22px clamp(12px,2vw,32px);color:#152b42}
+.pr-page header,.pr-page footer,.pr-title,.pr-controls,.pr-part,.pr-crew {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pr-page header a,.pr-panel,.pr-brief,.pr-page footer {background:white;border:1px solid #dbe5ed;border-radius:10px}
+.pr-page header a {display:grid;place-items:center;color:#345672;width:34px;height:34px}
+.pr-page h1,.pr-title h2 {font:650 24px/1.3 Inter,sans-serif;letter-spacing:-.55px;margin:0}
+.pr-page time {color:#52687b;font-size:13px;margin-left:auto}
+.pr-page header button {background:white}
+.pr-brief,.pr-meta,.pr-time,.pr-finish,.pr-output {display:grid;gap:16px;align-items:center}
+.pr-brief {grid-template-columns:1.7fr 1fr 1fr .85fr 1.25fr 1.25fr;margin:18px 0;padding:18px}
+.pr-fact {min-width:0;overflow-wrap:anywhere}
+.pr-fact>span,.pr-part small,.pr-empty {display:block;color:#566c80;font-size:12px;line-height:1.4}
+.pr-fact strong,.pr-part b,.pr-crew strong,.pr-output strong {font-weight:600}
+.pr-fact strong,.pr-fact .MuiToggleButtonGroup-root,.pr-part small {display:block;margin-top:4px}
+.pr-fact strong {font-variant-numeric:tabular-nums}
+.pr-panel {margin-bottom:16px}
+.pr-title {justify-content:space-between;padding:15px 18px}
+.pr-title h2 {font-size:17px;letter-spacing:-.3px}
+.pr-crew,.pr-process,.pr-output,.pr-finish,.pr-empty {font-size:13px;border-top:1px solid #e3ebf1;padding:16px 18px;margin:0}
+.pr-crew strong {min-width:118px}
+.pr-crew .MuiFormControl-root,.pr-title .MuiFormControl-root {width:215px}
+.pr-page .MuiInputBase-root,.pr-page .MuiInputLabel-root {font-size:14px}
+.pr-page .MuiFormControl-root {min-width:0;scroll-margin:110px 0}
+.pr-meta {grid-template-columns:2.9fr 1.05fr 1fr 1fr}
+.pr-part {gap:24px}
+.pr-part b {font-size:14px}
+.pr-part>div:first-child {min-width:100px}
+.pr-process:focus-within,.pr-finish:focus-within,.pr-output:focus-within {background:#fbfdff}
+.pr-time {grid-template-columns:255px repeat(4,minmax(0,1fr)) 110px;background:#f5f8fb;border-radius:8px;margin-top:13px;padding:12px 14px}
+.pr-controls {gap:7px}
+.pr-controls button {min-width:60px;padding:5px 10px}
+.pr-fact .MuiToggleButton-root {padding:4px 12px;text-transform:none;font-weight:600}
+.pr-fact .MuiToggleButton-root.Mui-selected {background:#e8eef3;color:#43576c}
+.pr-fact .MuiToggleButton-root.Mui-selected[value="Yes"] {background:#dcf5e9;color:#116449}
+.pr-output {grid-template-columns:1.2fr 1fr 1fr;max-width:780px}
+.pr-finish {grid-template-columns:2.5fr 1fr 1fr 110px}
+.pr-finish:not(:has(.MuiToggleButtonGroup-root)) {grid-template-columns:2.5fr 1fr 1fr}
+.pr-list:empty:before {content:"No components for this order.";display:block;padding:16px}
+.pr-page footer {position:sticky;bottom:0;z-index:3;padding:12px 18px;box-shadow:0 -3px 12px #16385208}
+.pr-page footer button:first-child {margin-right:auto}
+.pr-page footer button {min-width:94px}
+.pr-dialog .MuiDialogTitle-root {align-items:center}
+.pr-dialog .MuiDialogActions-root {padding:14px 18px;gap:6px}
+@container(max-width:990px) {
+ .pr-brief {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pr-meta,.pr-finish {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pr-part {grid-column:1/-1}
+ .pr-time {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .pr-controls {grid-column:span 3}
+ .pr-time .pr-fact:last-child {grid-column:4;grid-row:1}
+ .pr-finish:not(:has(.MuiToggleButtonGroup-root)) {grid-template-columns:1fr 1fr}
 }
-.pr-page {
-  container-type: inline-size;
-  padding: 22px clamp(12px, 2vw, 32px);
-  color: #152b42;
-}
-.pr-page header,
-.pr-page footer,
-.pr-title,
-.pr-controls,
-.pr-part,
-.pr-crew {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.pr-page header a,
-.pr-panel,
-.pr-brief,
-.pr-page footer {
-  background: white;
-  border: 1px solid #dbe5ed;
-  border-radius: 10px;
-}
-.pr-page header a {
-  display: grid;
-  place-items: center;
-  color: #345672;
-  width: 34px;
-  height: 34px;
-}
-.pr-page h1,
-.pr-title h2 {
-  font:
-    650 24px/1.3 Inter,
-    sans-serif;
-  letter-spacing: -0.55px;
-  margin: 0;
-}
-.pr-page time {
-  color: #52687b;
-  font-size: 13px;
-  margin-left: auto;
-}
-.pr-page header button {
-  background: white;
-}
-.pr-brief,
-.pr-meta,
-.pr-time,
-.pr-finish,
-.pr-output {
-  display: grid;
-  gap: 16px;
-  align-items: center;
-}
-.pr-brief {
-  grid-template-columns: 1.7fr 1fr 1fr 0.85fr 1.25fr 1.25fr;
-  margin: 18px 0;
-  padding: 18px;
-}
-.pr-fact {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.pr-fact > span,
-.pr-part small,
-.pr-empty {
-  display: block;
-  color: #566c80;
-  font-size: 12px;
-  line-height: 1.4;
-}
-.pr-fact strong,
-.pr-part b,
-.pr-crew strong,
-.pr-output strong {
-  font-weight: 600;
-}
-.pr-fact strong,
-.pr-fact .MuiToggleButtonGroup-root,
-.pr-part small {
-  display: block;
-  margin-top: 4px;
-}
-.pr-fact strong {
-  font-variant-numeric: tabular-nums;
-}
-.pr-panel {
-  margin-bottom: 16px;
-}
-.pr-title {
-  justify-content: space-between;
-  padding: 15px 18px;
-}
-.pr-title h2 {
-  font-size: 17px;
-  letter-spacing: -0.3px;
-}
-.pr-crew,
-.pr-process,
-.pr-output,
-.pr-finish,
-.pr-empty {
-  font-size: 13px;
-  border-top: 1px solid #e3ebf1;
-  padding: 16px 18px;
-  margin: 0;
-}
-.pr-crew strong {
-  min-width: 118px;
-}
-.pr-crew .MuiFormControl-root,
-.pr-title .MuiFormControl-root {
-  width: 215px;
-}
-.pr-page .MuiInputBase-root,
-.pr-page .MuiInputLabel-root {
-  font-size: 14px;
-}
-.pr-page .MuiFormControl-root {
-  min-width: 0;
-  scroll-margin: 110px 0;
-}
-.pr-meta {
-  grid-template-columns: 2.9fr 1.05fr 1fr 1fr;
-}
-.pr-part {
-  gap: 24px;
-}
-.pr-part b {
-  font-size: 14px;
-}
-.pr-part > div:first-child {
-  min-width: 100px;
-}
-.pr-process:focus-within,
-.pr-finish:focus-within,
-.pr-output:focus-within {
-  background: #fbfdff;
-}
-.pr-time {
-  grid-template-columns: 255px repeat(4, minmax(0, 1fr)) 110px;
-  background: #f5f8fb;
-  border-radius: 8px;
-  margin-top: 13px;
-  padding: 12px 14px;
-}
-.pr-controls {
-  gap: 7px;
-}
-.pr-controls button {
-  min-width: 60px;
-  padding: 5px 10px;
-}
-.pr-fact .MuiToggleButton-root {
-  padding: 4px 12px;
-  text-transform: none;
-  font-weight: 600;
-}
-.pr-fact .MuiToggleButton-root.Mui-selected {
-  background: #e8eef3;
-  color: #43576c;
-}
-.pr-fact .MuiToggleButton-root.Mui-selected[value="Yes"] {
-  background: #dcf5e9;
-  color: #116449;
-}
-.pr-output {
-  grid-template-columns: 1.2fr 1fr 1fr;
-  max-width: 780px;
-}
-.pr-finish {
-  grid-template-columns: 2.5fr 1fr 1fr 110px;
-}
-.pr-finish:not(:has(.MuiToggleButtonGroup-root)) {
-  grid-template-columns: 2.5fr 1fr 1fr;
-}
-.pr-list:empty:before {
-  content: "No components for this order.";
-  display: block;
-  padding: 16px;
-}
-.pr-page footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-  padding: 12px 18px;
-  box-shadow: 0 -3px 12px #16385208;
-}
-.pr-page footer button:first-child {
-  margin-right: auto;
-}
-.pr-page footer button {
-  min-width: 94px;
-}
-.pr-dialog .MuiDialogTitle-root {
-  align-items: center;
-}
-.pr-dialog .MuiDialogActions-root {
-  padding: 14px 18px;
-  gap: 6px;
-}
-@container (max-width:990px) {
-  .pr-brief {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .pr-meta,
-  .pr-finish {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .pr-part {
-    grid-column: 1/-1;
-  }
-  .pr-time {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .pr-controls {
-    grid-column: span 3;
-  }
-  .pr-time .pr-fact:last-child {
-    grid-column: 4;
-    grid-row: 1;
-  }
-  .pr-finish:not(:has(.MuiToggleButtonGroup-root)) {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@container (max-width:610px) {
-  .pr-page h1 {
-    font-size: 20px;
-  }
-  .pr-page header {
-    gap: 7px;
-  }
-  .pr-page header button {
-    font-size: 12px;
-    margin-left: auto;
-  }
-  .pr-page time {
-    display: none;
-  }
-  .pr-brief,
-  .pr-output,
-  .pr-finish,
-  .pr-time {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .pr-time .pr-fact:last-child {
-    grid-column: 1/-1;
-    grid-row: auto;
-  }
-  .pr-controls,
-  .pr-output strong {
-    grid-column: 1/-1;
-  }
-  .pr-controls button {
-    min-width: 52px;
-    font-size: 12px;
-  }
-  .pr-brief,
-  .pr-crew,
-  .pr-title,
-  .pr-process,
-  .pr-finish,
-  .pr-output,
-  .pr-time {
-    padding: 14px 12px;
-  }
-  .pr-crew .MuiFormControl-root,
-  .pr-title .MuiFormControl-root {
-    width: 100%;
-  }
-  .pr-part,
-  .pr-meta {
-    gap: 10px;
-  }
-  .pr-part > div:first-child {
-    min-width: 0;
-  }
-  .pr-page footer {
-    gap: 6px;
-    padding: 10px;
-  }
-  .pr-page footer button {
-    min-width: 0;
-    padding: 7px 12px;
-  }
+@container(max-width:610px) {
+ .pr-page h1 {font-size:20px}
+ .pr-page header {gap:7px}
+ .pr-page header button {font-size:12px;margin-left:auto}
+ .pr-page time {display:none}
+ .pr-brief,.pr-output,.pr-finish,.pr-time {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .pr-time .pr-fact:last-child {grid-column:1/-1;grid-row:auto}
+ .pr-controls,.pr-output strong {grid-column:1/-1}
+ .pr-controls button {min-width:52px;font-size:12px}
+ .pr-brief,.pr-crew,.pr-title,.pr-process,.pr-finish,.pr-output,.pr-time {padding:14px 12px}
+ .pr-crew .MuiFormControl-root,.pr-title .MuiFormControl-root {width:100%}
+ .pr-part,.pr-meta {gap:10px}
+ .pr-part>div:first-child {min-width:0}
+ .pr-page footer {gap:6px;padding:10px}
+ .pr-page footer button {min-width:0;padding:7px 12px}
 }

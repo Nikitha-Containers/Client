@@ -1,0 +1,131 @@
+.nt-panel.MuiPaper-root {
+  border-radius: 16px;
+  color: #163453;
+}
+.nt-heading.MuiDialogTitle-root,
+.nt-filter,
+.nt-body li > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nt-heading.MuiDialogTitle-root {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.nt-heading > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.nt-panel small,
+.nt-body p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #526980;
+  display: block;
+  font-weight: 400;
+  margin: 3px 0;
+}
+.nt-body {
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.nt-overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #eff6fd;
+  border-radius: 12px;
+  padding: 14px;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.nt-overview strong {
+  display: block;
+  font-size: 16px;
+}
+.nt-overview span {
+  font-size: 13px;
+  color: #0562ad;
+}
+.nt-overview .nt-late {
+  color: #b42318;
+}
+.nt-body h3 {
+  font-size: 15px;
+  margin: 20px 0 12px;
+}
+.nt-body ol {
+  padding: 0 0 0 6px;
+  list-style: none;
+  margin: 0;
+}
+.nt-body li {
+  position: relative;
+  padding: 0 0 15px 20px;
+  color: #58718b;
+}
+.nt-body li:not(:last-child) {
+  border-left: 2px solid #d7e5f2;
+}
+.nt-body li:before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  background: #c6d5e4;
+  border-radius: 50%;
+}
+.nt-body li span {
+  font-size: 12px;
+}
+.nt-body .nt-done {
+  color: #137452;
+}
+.nt-body .nt-current {
+  color: #006abe;
+}
+.nt-body .nt-done:before,
+.nt-body .nt-current:before {
+  background: currentColor;
+}
+.nt-body .nt-current:before {
+  box-shadow: 0 0 0 4px #d6ebff;
+}
+.nt-body .nt-reason {
+  color: #854408;
+  background: #fff6e6;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+.nt-filter select {
+  max-width: 52%;
+  padding: 6px;
+  border: 1px solid #ccd9e4;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+}
+.nt-body article {
+  border-top: 1px solid #dce7f1;
+  padding: 11px 0;
+}
+@media (max-width: 600px) {
+  .nt-panel.MuiPaper-root {
+    margin: 8px;
+    width: calc(100% - 16px);
+    max-height: 95dvh;
+  }
+  .nt-panel .MuiDialogContent-root,
+  .nt-heading.MuiDialogTitle-root {
+    padding: 14px;
+  }
+  .nt-overview strong {
+    font-size: 14px;
+  }
+}

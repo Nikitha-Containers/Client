@@ -144,8 +144,10 @@
 .nk-top strong {
   font-weight: 600;
 }
+.nk-top strong {
+  margin-right: auto;
+}
 .nk-top button:last-child {
-  margin-left: auto;
   color: #405870;
 }
 .nk-signin {

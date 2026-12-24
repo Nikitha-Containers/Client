@@ -1,313 +1,69 @@
-.na-page {
-  padding: 24px clamp(12px, 2vw, 32px);
-  color: #152b42;
-  container-type: inline-size;
+.na-page {padding:24px clamp(12px,2vw,32px);color:#152b42;container-type:inline-size}
+.na-page header,.na-links a div,.na-tags {display:flex;align-items:center;gap:10px}
+.na-page header {justify-content:space-between;margin-bottom:20px}
+.na-page h1,.na-page h2 {font:650 24px/1.3 Inter,sans-serif;letter-spacing:-.6px;margin:0}
+.na-page h2 {font-size:16px;letter-spacing:-.3px;padding:12px}
+.na-page .MuiTab-root {text-transform:none;font:600 14px Inter,sans-serif}
+.na-page .MuiTabs-root {margin-bottom:14px}
+.na-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 24px}
+.na-links a,.na-summary,.na-list.MuiPaper-root {background:white;border:1px solid #dae4ec;border-radius:10px;box-shadow:0 2px 4px #18385a05}
+.na-links a {padding:20px;text-decoration:none;color:inherit}
+.na-links a:hover {border-color:#0072bc;background:#f8fcff}
+.na-links a div {font-weight:600}
+.na-links svg {font-size:19px;color:#0067a9}
+.na-links svg:first-child {background:#e5f3ff;border-radius:8px;box-sizing:content-box;padding:8px}
+.na-links svg:last-child {margin-left:auto}
+.na-links strong {display:block;font:650 30px Inter,sans-serif;margin:14px 0 5px}
+.na-links small {font-size:13px;color:#54687c}
+.na-summary {overflow:auto}
+.na-summary h2 {padding:20px}
+.na-summary table {width:100%;border-collapse:collapse;text-align:left}
+.na-summary td,.na-summary th {padding:16px 20px;border-top:1px solid #e4ebf1;font-size:13px}
+.na-summary th {text-transform:capitalize;font-weight:600}
+.na-summary thead th,.na-list thead th {background:#f5f8fb;color:#405870;font:600 12px Inter,sans-serif}
+.na-list thead th {height:40px}
+.na-list tbody td {font-size:13px;line-height:1.45;height:42px;border-bottom:1px solid #e5ebf1;overflow-wrap:anywhere}
+.na-list tbody td:first-child {font-weight:600}
+.na-list .MuiInputBase-root {font-size:13px}
+.na-list h2 small,.na-tags span {font:550 12px Inter,sans-serif;border-radius:5px;background:#e6f3fd;color:#0065a4;padding:4px 8px;margin-left:4px}
+.na-tags {flex-wrap:wrap;gap:5px;min-width:160px}
+.na-tags span {margin:0;background:#f0f4f8;color:#405870;white-space:nowrap}
+.na-dialog .MuiDialogTitle-root {align-items:center}
+.na-dialog .MuiDialogTitle-root .MuiTypography-root {font-size:18px;font-weight:650}
+.na-dialog .MuiDialog-paper {border-radius:10px}
+.na-dialog .MuiDialogActions-root {padding:15px 20px;gap:8px}
+.na-dialog .MuiDialogActions-root button {min-width:86px}
+.na-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;padding:8px 0}
+.na-fields .MuiFormControl-root {min-width:0}
+.na-fields>.MuiFormControl-root:last-child {grid-column:1/-1}
+.na-dept {position:relative}
+.na-dept small {position:absolute;top:-8px;left:10px;z-index:1;background:#fff;padding:0 4px;color:#54687c}
+.na-pages {min-width:0;grid-column:1/-1;border:1px solid #dbe5ed;border-radius:8px;margin:0;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.na-pages legend {color:#405870;font-weight:600;font-size:13px;padding:0 6px}
+.na-pages label {display:flex;align-items:center;cursor:pointer;font-size:13px}
+.na-pages small {grid-column:1/-1;color:#54687c}
+@container(max-width:760px) {
+ .na-page header h1 {font-size:19px}
+ .na-page header button {flex:none;font-size:12px;padding:7px 10px}
+ .na-links {grid-template-columns:1fr;gap:10px}
+ .na-links a {display:grid;grid-template-columns:1fr auto;padding:14px;gap:6px}
+ .na-links strong {margin:0;font-size:22px}
+ .na-links svg:last-child {display:none}
+ .na-summary td,.na-summary th {padding:11px 5px;font-size:11px}
+ .na-list .MuiToolbar-root {flex-wrap:wrap}
+ .na-list tbody,.na-list tbody tr {display:block}
+ .na-list tbody tr {border-top:1px solid #dae4ec;padding:10px}
+ .na-list tbody td {display:grid;grid-template-columns:96px 1fr;align-items:center;height:auto;min-height:30px;width:auto!important;border:0}
+ .na-list tbody td::before {content:attr(data-label);color:#54687c;font-size:12px;font-weight:500}
+ .na-list tbody td>div {justify-content:flex-start}
+ .na-list table {min-width:0!important;width:100%!important;display:block}
+ .na-list thead {display:none}
+ .na-list:has(.MuiTableHead-root input) thead {display:table-header-group}
+ .na-list .MuiTablePagination-toolbar {flex-wrap:wrap}
+ .na-tags {min-width:0}
 }
-.na-page header,
-.na-links a div,
-.na-tags {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.na-page header {
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-.na-page h1,
-.na-page h2 {
-  font:
-    650 24px/1.3 Inter,
-    sans-serif;
-  letter-spacing: -0.6px;
-  margin: 0;
-}
-.na-page h2 {
-  font-size: 16px;
-  letter-spacing: -0.3px;
-  padding: 12px;
-}
-.na-page .MuiTab-root {
-  text-transform: none;
-  font:
-    600 14px Inter,
-    sans-serif;
-}
-.na-page .MuiTabs-root {
-  margin-bottom: 14px;
-}
-.na-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 16px 0 24px;
-}
-.na-links a,
-.na-summary,
-.na-list.MuiPaper-root {
-  background: white;
-  border: 1px solid #dae4ec;
-  border-radius: 10px;
-  box-shadow: 0 2px 4px #18385a05;
-}
-.na-links a {
-  padding: 20px;
-  text-decoration: none;
-  color: inherit;
-}
-.na-links a:hover {
-  border-color: #0072bc;
-  background: #f8fcff;
-}
-.na-links a div {
-  font-weight: 600;
-}
-.na-links svg {
-  font-size: 19px;
-  color: #0067a9;
-}
-.na-links svg:first-child {
-  background: #e5f3ff;
-  border-radius: 8px;
-  box-sizing: content-box;
-  padding: 8px;
-}
-.na-links svg:last-child {
-  margin-left: auto;
-}
-.na-links strong {
-  display: block;
-  font:
-    650 30px Inter,
-    sans-serif;
-  margin: 14px 0 5px;
-}
-.na-links small {
-  font-size: 13px;
-  color: #54687c;
-}
-.na-summary {
-  overflow: auto;
-}
-.na-summary h2 {
-  padding: 20px;
-}
-.na-summary table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-.na-summary td,
-.na-summary th {
-  padding: 16px 20px;
-  border-top: 1px solid #e4ebf1;
-  font-size: 13px;
-}
-.na-summary th {
-  text-transform: capitalize;
-  font-weight: 600;
-}
-.na-summary thead th,
-.na-list thead th {
-  background: #f5f8fb;
-  color: #405870;
-  font:
-    600 12px Inter,
-    sans-serif;
-}
-.na-list thead th {
-  height: 40px;
-}
-.na-list tbody td {
-  font-size: 13px;
-  line-height: 1.45;
-  height: 42px;
-  border-bottom: 1px solid #e5ebf1;
-  overflow-wrap: anywhere;
-}
-.na-list tbody td:first-child {
-  font-weight: 600;
-}
-.na-list .MuiInputBase-root {
-  font-size: 13px;
-}
-.na-list h2 small,
-.na-tags span {
-  font:
-    550 12px Inter,
-    sans-serif;
-  border-radius: 5px;
-  background: #e6f3fd;
-  color: #0065a4;
-  padding: 4px 8px;
-  margin-left: 4px;
-}
-.na-tags {
-  flex-wrap: wrap;
-  gap: 5px;
-  min-width: 160px;
-}
-.na-tags span {
-  margin: 0;
-  background: #f0f4f8;
-  color: #405870;
-  white-space: nowrap;
-}
-.na-dialog .MuiDialogTitle-root {
-  align-items: center;
-}
-.na-dialog .MuiDialogTitle-root .MuiTypography-root {
-  font-size: 18px;
-  font-weight: 650;
-}
-.na-dialog .MuiDialog-paper {
-  border-radius: 10px;
-}
-.na-dialog .MuiDialogActions-root {
-  padding: 15px 20px;
-  gap: 8px;
-}
-.na-dialog .MuiDialogActions-root button {
-  min-width: 86px;
-}
-.na-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-  padding: 8px 0;
-}
-.na-fields .MuiFormControl-root {
-  min-width: 0;
-}
-.na-fields > .MuiFormControl-root:last-child {
-  grid-column: 1/-1;
-}
-.na-dept {
-  position: relative;
-}
-.na-dept small {
-  position: absolute;
-  top: -8px;
-  left: 10px;
-  z-index: 1;
-  background: #fff;
-  padding: 0 4px;
-  color: #54687c;
-}
-.na-pages {
-  min-width: 0;
-  grid-column: 1/-1;
-  border: 1px solid #dbe5ed;
-  border-radius: 8px;
-  margin: 0;
-  padding: 10px 12px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.na-pages legend {
-  color: #405870;
-  font-weight: 600;
-  font-size: 13px;
-  padding: 0 6px;
-}
-.na-pages label {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 13px;
-}
-.na-pages small {
-  grid-column: 1/-1;
-  color: #54687c;
-}
-@container (max-width:760px) {
-  .na-page header h1 {
-    font-size: 19px;
-  }
-  .na-page header button {
-    flex: none;
-    font-size: 12px;
-    padding: 7px 10px;
-  }
-  .na-links {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .na-links a {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 14px;
-    gap: 6px;
-  }
-  .na-links strong {
-    margin: 0;
-    font-size: 22px;
-  }
-  .na-links svg:last-child {
-    display: none;
-  }
-  .na-summary td,
-  .na-summary th {
-    padding: 11px 5px;
-    font-size: 11px;
-  }
-  .na-list .MuiToolbar-root {
-    flex-wrap: wrap;
-  }
-  .na-list tbody,
-  .na-list tbody tr {
-    display: block;
-  }
-  .na-list tbody tr {
-    border-top: 1px solid #dae4ec;
-    padding: 10px;
-  }
-  .na-list tbody td {
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    align-items: center;
-    height: auto;
-    min-height: 30px;
-    width: auto !important;
-    border: 0;
-  }
-  .na-list tbody td::before {
-    content: attr(data-label);
-    color: #54687c;
-    font-size: 12px;
-    font-weight: 500;
-  }
-  .na-list tbody td > div {
-    justify-content: flex-start;
-  }
-  .na-list table {
-    min-width: 0 !important;
-    width: 100% !important;
-    display: block;
-  }
-  .na-list thead {
-    display: none;
-  }
-  .na-list:has(.MuiTableHead-root input) thead {
-    display: table-header-group;
-  }
-  .na-list .MuiTablePagination-toolbar {
-    flex-wrap: wrap;
-  }
-  .na-tags {
-    min-width: 0;
-  }
-}
-@media (max-width: 600px) {
-  .na-dialog .MuiDialog-paper {
-    margin: 12px;
-    width: calc(100% - 24px);
-  }
-  .na-fields,
-  .na-pages {
-    grid-template-columns: 1fr;
-  }
-  .na-dialog .MuiDialogContent-root {
-    padding: 16px;
-  }
+@media(max-width:600px) {
+ .na-dialog .MuiDialog-paper {margin:12px;width:calc(100% - 24px)}
+ .na-fields,.na-pages {grid-template-columns:1fr}
+ .na-dialog .MuiDialogContent-root {padding:16px}
 }

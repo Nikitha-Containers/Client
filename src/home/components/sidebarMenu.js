@@ -197,6 +197,12 @@ export const SIDEBAR_MENU = {
       key: "All",
     },
     {
+      label: "Management",
+      path: "/management_dashboard",
+      icon: DashboardIcon,
+      key: "All",
+    },
+    {
       label: "Create User",
       path: "/create_user",
       icon: PersonAddIcon,
