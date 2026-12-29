@@ -1,5 +1,5 @@
-import DepartmentDashboard from "../DepartmentDashboard";
+import OrderList from "../OrderList";
 
 export default function FlimDashboard() {
-  return <DepartmentDashboard title="Film plate" editor="/edit_flimplate" />;
+  return <OrderList title="Film plate" editor="/edit_flimplate" />;
 }

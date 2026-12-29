@@ -1,5 +1,5 @@
-import DepartmentDashboard from "../DepartmentDashboard";
+import OrderList from "../OrderList";
 
 export default function Planning() {
-  return <DepartmentDashboard title="Planning" editor="/edit_plan" />;
+  return <OrderList title="Planning" editor="/edit_plan" />;
 }

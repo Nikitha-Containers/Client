@@ -1,5 +1,5 @@
-import DepartmentDashboard from "../DepartmentDashboard";
+import OrderList from "../OrderList";
 
 export default function CoatingDashboard() {
-  return <DepartmentDashboard title="Coating" editor="/edit_coating" />;
+  return <OrderList title="Coating" editor="/edit_coating" />;
 }

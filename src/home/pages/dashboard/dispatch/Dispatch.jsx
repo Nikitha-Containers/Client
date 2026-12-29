@@ -1,5 +1,5 @@
-import DepartmentDashboard from "../DepartmentDashboard";
+import OrderList from "../OrderList";
 
 export default function Dispatch() {
-  return <DepartmentDashboard title="Dispatch" editor="/edit_dispatch" />;
+  return <OrderList title="Dispatch" editor="/edit_dispatch" />;
 }

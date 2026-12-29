@@ -1,3 +1,4 @@
+import { named } from "../processes";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   IconButton,
@@ -109,11 +110,15 @@ const getProcessLabels = (component, processType) => {
       ...expandKeysWithSequence(p.normalColor),
       ...expandKeysWithSequence(p.splColor),
     ];
-    return labels.length ? labels : ["Printing"];
+    return labels.length ? labels : p.none ? [] : ["Printing"];
   }
   if (processType === "varnish") {
     const labels = expandKeysWithSequence(component?.varnish?.varnish || {});
-    return labels.length ? labels : ["Varnish"];
+    return labels.length
+      ? labels
+      : component?.varnish?.none
+        ? []
+        : ["Varnish"];
   }
   return [];
 };
@@ -619,7 +624,7 @@ const ComponentRow = ({
                 <TextField
                   inputProps={{ "aria-label": name + " Process" }}
                   size="small"
-                  value={row.process}
+                  value={named(row.process, component)}
                   disabled
                 />
               </div>

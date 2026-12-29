@@ -1,4 +1,6 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
+import { sheetsBefore } from "../processes";
 import { useDrawing } from "../Artwork";
 import {
   ProductionPage,
@@ -37,15 +39,6 @@ const PENDING_REASONS = [
   "Flim Plate Damage",
 ];
 
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
-];
-
 // Helper Functions
 
 // Cell Component
@@ -68,9 +61,8 @@ const ComponentRow = ({
     }
   };
 
-  // No of Sheets = varnish printed sheets (after varnish)
-  const varnishPrintedSheets =
-    design?.varnish_work_details?.components?.[name]?.printed_sheets || "";
+  // Good sheets from the last department before Fabrication
+  const varnishPrintedSheets = sheetsBefore(design, name, "fabrication");
 
   const originalSheets =
     component.ups && totalQty
@@ -137,7 +129,7 @@ function EditFabrication() {
   // Initial component structure
   const initialComponentsState = useMemo(() => {
     const obj = {};
-    COMPONENT_NAMES.forEach((name) => {
+    componentNames.forEach((name) => {
       obj[name] = {
         length: "",
         breadth: "",
@@ -348,6 +340,7 @@ function EditFabrication() {
           title="Fabrication"
           dashboard="/fabrication_dashboard"
           order={formData}
+          design={design}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}

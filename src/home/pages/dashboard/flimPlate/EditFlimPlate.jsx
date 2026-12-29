@@ -1,4 +1,6 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
+import { named } from "../processes";
 import { useDrawing } from "../Artwork";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo } from "react";
@@ -81,17 +83,8 @@ const ComponentRow = ({
             inputProps={{ "aria-label": name + " Sheets" }}
             size="small"
             type="number"
-            label={originalSheets}
+            helperText={originalSheets && "Needed: " + originalSheets}
             value={component?.sheets}
-            InputLabelProps={{ shrink: true }}
-            sx={{
-              "& .MuiInputLabel-root": {
-                color: "green",
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "green",
-              },
-            }}
             disabled
           />
         </div>
@@ -240,17 +233,8 @@ function EditFlimPlate() {
   ];
 
   const initialComponentsState = useMemo(() => {
-    const names = [
-      "Lid",
-      "Body",
-      "Bottom",
-      "Lid & Body",
-      "Lid & Body & Bottom",
-      "Body & Bottom",
-    ];
-
     return Object.fromEntries(
-      names.map((n) => [
+      componentNames.map((n) => [
         n,
         {
           length: "",
@@ -406,7 +390,7 @@ function EditFlimPlate() {
       <Grid size={6} key={key}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Typography sx={{ minWidth: 120 }}>
-            {key === "Other" ? val.name : key}
+            {key === "Other" ? val.name : named(key, pmDetails)}
           </Typography>
           <TextField
             size="small"
@@ -435,6 +419,7 @@ function EditFlimPlate() {
           flow={flow}
           stage="film"
           order={formData}
+          design={design}
           headers={headers}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
@@ -487,6 +472,16 @@ function EditFlimPlate() {
 
           <DialogContent dividers>
             <Stack spacing={2}>
+              {[
+                ["Coating", pmDetails?.coating],
+                ["Print colour", pmDetails?.printingColor],
+                ["Varnish", pmDetails?.varnish],
+              ].map(
+                ([label, spec]) =>
+                  spec?.none && (
+                    <Typography key={label}>{label}: Not needed</Typography>
+                  ),
+              )}
               {/* COATING */}
               {hasCoating && (
                 <>

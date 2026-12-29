@@ -1,4 +1,6 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
+import { noWork, sheetsBefore } from "../processes";
 import { useDrawing } from "../Artwork";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -31,15 +33,6 @@ const PENDING_REASONS = [
   "Machine Breakdown - Electrical",
   "No Man Power",
   "Flim Plate Damage",
-];
-
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
 ];
 
 // Helper Functions
@@ -236,8 +229,7 @@ const ComponentRow = ({
       ? Math.ceil(Number(totalQty) / Number(component.ups))
       : "";
 
-  const printingteamPrintedSheets =
-    design?.printingteam_work_details?.components?.[name]?.printed_sheets || "";
+  const printingteamPrintedSheets = sheetsBefore(design, name, "varnish");
 
   return (
     <>
@@ -345,7 +337,7 @@ function EditVarnish() {
   // Initial component structure
   const initialComponentsState = useMemo(() => {
     const obj = {};
-    COMPONENT_NAMES.forEach((name) => {
+    componentNames.forEach((name) => {
       obj[name] = {
         length: "",
         breadth: "",
@@ -482,7 +474,8 @@ function EditVarnish() {
   const validateAssignOperator = () => {
     let hasError = false;
 
-    if (!instructorName) {
+    // An older order without work here can still be passed on.
+    if (!instructorName && !noWork(design, "varnish", planningData)) {
       setInstructorError(true);
       hasError = true;
     } else {
@@ -509,6 +502,7 @@ function EditVarnish() {
     const newOutputErrors = {};
 
     Object.keys(design?.components || {}).forEach((name) => {
+      if (!getVarnishList(design.components[name]).length) return;
       const printed = outputMap[name]?.printed;
       const rejected = outputMap[name]?.rejected;
 
@@ -530,8 +524,7 @@ function EditVarnish() {
     if (type === "PENDING") return true;
     for (const compName of Object.keys(design?.components || {})) {
       const { timers = {}, statusMap = {} } = varnishState[compName] || {};
-      if (Object.keys(timers).length === 0) return false;
-      for (const index of Object.keys(timers)) {
+      for (const index of getVarnishList(design.components[compName]).keys()) {
         const t = timers[index];
         if (!t?.startTime) return false;
         if (!t?.endTime || t.status !== "STOPPED") return false;
@@ -559,7 +552,10 @@ function EditVarnish() {
       // Build varnish_work_details.components
       const cwdComponents = {};
       Object.entries(components)
-        .filter(([compName]) => design?.components?.[compName])
+        .filter(
+          ([compName]) =>
+            getVarnishList(design?.components?.[compName]).length > 0,
+        )
         .forEach(([compName, comp]) => {
           const { timers = {}, statusMap = {} } = varnishState[compName] || {};
           const varnish_process = {};
@@ -634,6 +630,7 @@ function EditVarnish() {
           title="Varnish"
           dashboard="/varnish_dashboard"
           order={formData}
+          design={design}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
@@ -705,20 +702,22 @@ function EditVarnish() {
             <div className="pr-title">
               <h2>Component output</h2>
             </div>
-            {Object.keys(design?.components || {}).map((name) => (
-              <div className="pr-output" key={name}>
-                <strong>{name}</strong>
-                <OutputFields
-                  {...{
-                    name,
-                    outputMap,
-                    outputErrors,
-                    setOutputMap,
-                    setOutputErrors,
-                  }}
-                />
-              </div>
-            ))}
+            {Object.keys(design?.components || {})
+              .filter((name) => getVarnishList(design.components[name]).length)
+              .map((name) => (
+                <div className="pr-output" key={name}>
+                  <strong>{name}</strong>
+                  <OutputFields
+                    {...{
+                      name,
+                      outputMap,
+                      outputErrors,
+                      setOutputMap,
+                      setOutputErrors,
+                    }}
+                  />
+                </div>
+              ))}
           </section>
         </ProductionPage>
 

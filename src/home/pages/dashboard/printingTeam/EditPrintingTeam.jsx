@@ -1,4 +1,6 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
+import { noWork, sheetsBefore } from "../processes";
 import { useDrawing } from "../Artwork";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -31,15 +33,6 @@ const PENDING_REASONS = [
   "Machine Breakdown - Electrical",
   "No Man Power",
   "Flim Plate Damage",
-];
-
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
 ];
 
 // Helper Functions
@@ -239,8 +232,7 @@ const ComponentRow = ({
       ? Math.ceil(Number(totalQty) / Number(component.ups))
       : "";
 
-  const coatingPrintedSheets =
-    design?.coating_work_details?.components?.[name]?.printed_sheets || "";
+  const coatingPrintedSheets = sheetsBefore(design, name, "printingteam");
 
   return (
     <>
@@ -348,7 +340,7 @@ function EditPrintingTeam() {
   // Initial component structure
   const initialComponentsState = useMemo(() => {
     const obj = {};
-    COMPONENT_NAMES.forEach((name) => {
+    componentNames.forEach((name) => {
       obj[name] = {
         length: "",
         breadth: "",
@@ -486,7 +478,8 @@ function EditPrintingTeam() {
   const validateAssignOperator = () => {
     let hasError = false;
 
-    if (!instructorName) {
+    // An older order without work here can still be passed on.
+    if (!instructorName && !noWork(design, "printingteam", planningData)) {
       setInstructorError(true);
       hasError = true;
     } else {
@@ -513,6 +506,7 @@ function EditPrintingTeam() {
     const newOutputErrors = {};
 
     Object.keys(design?.components || {}).forEach((name) => {
+      if (!getPrintingList(design.components[name]).length) return;
       const printed = outputMap[name]?.printed;
       const rejected = outputMap[name]?.rejected;
 
@@ -534,8 +528,7 @@ function EditPrintingTeam() {
     if (type === "PENDING") return true;
     for (const compName of Object.keys(design?.components || {})) {
       const { timers = {}, statusMap = {} } = printingState[compName] || {};
-      if (Object.keys(timers).length === 0) return false;
-      for (const index of Object.keys(timers)) {
+      for (const index of getPrintingList(design.components[compName]).keys()) {
         const t = timers[index];
         if (!t?.startTime) return false;
         if (!t?.endTime || t.status !== "STOPPED") return false;
@@ -563,7 +556,10 @@ function EditPrintingTeam() {
       // Build printting_work_details.components
       const cwdComponents = {};
       Object.entries(components)
-        .filter(([compName]) => design?.components?.[compName])
+        .filter(
+          ([compName]) =>
+            getPrintingList(design?.components?.[compName]).length > 0,
+        )
         .forEach(([compName, comp]) => {
           const { timers = {}, statusMap = {} } = printingState[compName] || {};
           const printingteam_process = {};
@@ -638,6 +634,7 @@ function EditPrintingTeam() {
           title="Printing team"
           dashboard="/printingteam_dashboard"
           order={formData}
+          design={design}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
@@ -709,20 +706,22 @@ function EditPrintingTeam() {
             <div className="pr-title">
               <h2>Component output</h2>
             </div>
-            {Object.keys(design?.components || {}).map((name) => (
-              <div className="pr-output" key={name}>
-                <strong>{name}</strong>
-                <OutputFields
-                  {...{
-                    name,
-                    outputMap,
-                    outputErrors,
-                    setOutputMap,
-                    setOutputErrors,
-                  }}
-                />
-              </div>
-            ))}
+            {Object.keys(design?.components || {})
+              .filter((name) => getPrintingList(design.components[name]).length)
+              .map((name) => (
+                <div className="pr-output" key={name}>
+                  <strong>{name}</strong>
+                  <OutputFields
+                    {...{
+                      name,
+                      outputMap,
+                      outputErrors,
+                      setOutputMap,
+                      setOutputErrors,
+                    }}
+                  />
+                </div>
+              ))}
           </section>
         </ProductionPage>
 

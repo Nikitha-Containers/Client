@@ -1,0 +1,741 @@
+/* Designing dashboard and form. Page basics come from soSync.css. */
+.ss-page.d7:not([hidden]) {
+  gap: 20px;
+  padding: 24px 28px;
+}
+.ss-page.d7 h1 {
+  font-size: 24px;
+}
+.ss-page.d7 h2 {
+  font-size: 17px;
+}
+.d7 .MuiButton-contained:not(:disabled) {
+  background: #0072bc;
+}
+.d7 .MuiButton-contained:not(:disabled):hover {
+  background: #005a96;
+}
+.d7 .MuiButton-outlined:not(:disabled) {
+  color: #0067a9;
+  border-color: #0072bc;
+}
+.d7 .MuiButton-outlinedError:not(:disabled) {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+.d7 .MuiAlert-root {
+  box-sizing: border-box;
+  margin: 0;
+}
+.d7 .d7-bad {
+  font-weight: 600;
+  color: #9a3412;
+}
+.d7 .d7-short {
+  font-weight: 600;
+  color: #8c5100;
+}
+.d7 .good {
+  color: #126849;
+}
+.d7-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 16px;
+}
+.d7-tag.new {
+  color: #0066a6;
+  background: #e5f3ff;
+}
+.d7-tag.pending {
+  color: #8c5100;
+  background: #fff3d7;
+}
+.d7-tag.completed {
+  color: #126849;
+  background: #e1f6ed;
+}
+
+/* Status cards */
+.d7-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.d7-cards button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  font-size: 14px;
+  color: #466076;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border: 2px solid #dae4ec;
+  border-radius: 10px;
+}
+.d7-cards button:hover {
+  border-color: #8ec3e8;
+}
+.d7-cards button[aria-pressed="true"] {
+  background: #f8fcff;
+  border-color: #0072bc;
+}
+.d7-cards strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #152b42;
+}
+.d7-cards svg {
+  box-sizing: content-box;
+  flex: none;
+  padding: 10px;
+  font-size: 22px;
+  color: #405870;
+  background: #edf1f5;
+  border-radius: 12px;
+}
+.d7-cards .new svg {
+  color: #0066a6;
+  background: #e5f3ff;
+}
+.d7-cards .pending svg {
+  color: #8c5100;
+  background: #fff3d7;
+}
+.d7-cards .completed svg {
+  color: #126849;
+  background: #e1f6ed;
+}
+
+/* Orders */
+.d7-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.d7-bar h2 {
+  margin-right: auto;
+}
+.d7-bar h2 span {
+  display: inline-block;
+  padding: 2px 10px;
+  margin-left: 4px;
+  font-size: 12px;
+  color: #0066a6;
+  background: #e5f3ff;
+  border-radius: 16px;
+}
+.d7-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.d7-extra button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #152b42;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #b9c9d7;
+  border-radius: 6px;
+}
+.d7-extra button:hover {
+  background: #f0f6fb;
+}
+.d7-extra button[aria-pressed="true"] {
+  color: #00568c;
+  background: #e6f2fb;
+  border-color: #0072bc;
+}
+.d7 table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.d7 thead th {
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #405870;
+  white-space: nowrap;
+  background: #f6f9fc;
+}
+.d7-list thead button {
+  min-height: 24px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.d7-list tbody th,
+.d7-list td {
+  padding: 10px 14px;
+  font-weight: 400;
+  border-top: 1px solid #e7edf3;
+}
+.d7-list tbody tr {
+  cursor: pointer;
+}
+.d7-list tbody tr:hover {
+  background: #f7fbff;
+}
+.d7-list small {
+  display: block;
+}
+.d7-list .c-so,
+.d7-list .c-due {
+  white-space: nowrap;
+}
+.d7-list .c-so .ss-link {
+  min-height: 28px;
+}
+.d7-list .c-status {
+  min-width: 104px;
+}
+.d7-list .c-name strong {
+  display: block;
+  font-weight: 600;
+}
+.d7-list .c-name span {
+  color: #54687c;
+}
+.d7-list .c-qty {
+  font-weight: 600;
+  text-align: right;
+}
+.d7-list td.c-qty span {
+  display: none;
+}
+.d7-list .c-art > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #54687c;
+}
+.d7-thumb {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: #54687c;
+  background: #edf1f5;
+  border: 0;
+  border-radius: 4px;
+}
+.d7-list .c-art > div > span:last-child {
+  white-space: nowrap;
+}
+button.d7-thumb {
+  cursor: zoom-in;
+}
+.d7-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.d7-thumb.empty {
+  background: #f8fafc;
+  border: 1px dashed #8fa2b3;
+}
+@container ss (max-width: 860px) {
+  .d7-list .c-art > div > span:last-child {
+    white-space: normal;
+  }
+  .d7 .d7-thumb {
+    width: 84px;
+    height: 44px;
+  }
+  .d7-list thead th,
+  .d7-list tbody th,
+  .d7-list td {
+    padding-inline: 10px;
+  }
+}
+@container ss (max-width: 760px) {
+  .d7-cards {
+    gap: 8px;
+  }
+  .d7-cards button {
+    padding: 10px 6px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .d7-cards button > span {
+    width: 100%;
+  }
+  .d7-cards strong {
+    font-size: 21px;
+  }
+  .d7-cards svg {
+    display: none;
+  }
+  .d7-bar .ss-search {
+    width: 100%;
+  }
+  .d7-list,
+  .d7-list tbody {
+    display: block;
+  }
+  .d7-list thead {
+    display: none;
+  }
+  .d7-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "so due"
+      "name name"
+      "art qty"
+      "status status";
+    gap: 6px 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid #e7edf3;
+  }
+  .d7-list tbody th,
+  .d7-list tbody td {
+    padding: 0;
+    border: 0;
+  }
+  .d7-list .c-so {
+    grid-area: so;
+  }
+  .d7-list .c-due {
+    grid-area: due;
+    text-align: right;
+  }
+  .d7-list .c-name {
+    grid-area: name;
+  }
+  .d7-list .c-art {
+    grid-area: art;
+  }
+  .d7-list .c-qty {
+    grid-area: qty;
+  }
+  .d7-list td.c-qty span {
+    display: inline;
+    font-weight: 400;
+  }
+  .d7-list .c-status {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: status;
+    gap: 4px 10px;
+    align-items: center;
+  }
+}
+@media (max-width: 700px) {
+  .ss-page.d7:not([hidden]) {
+    gap: 14px;
+    padding: 18px 14px;
+  }
+}
+
+@container ss (max-width: 400px) {
+  .d7 .MuiTablePagination-toolbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .d7 .MuiTablePagination-actions {
+    margin-left: 8px;
+  }
+}
+
+/* Design form */
+/* The page scrolls, not <main>, so the submit bar can stay in view. */
+.nk-work > main:has(.d7-form) {
+  overflow: visible;
+}
+.d7-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.d7-head > .MuiButton-root {
+  margin-left: auto;
+}
+.d7-form .np-panel h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.d7-form .np-panel h3 + p {
+  margin: 0 0 14px;
+  color: #54687c;
+}
+.d7-head a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  color: #152b42;
+  background: #fff;
+  border: 1px solid #dae4ec;
+  border-radius: 10px;
+}
+.d7-top {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.d7-customer {
+  padding: 20px 24px;
+}
+.d7-customer > p,
+.d7 dt {
+  font-size: 13px;
+  color: #54687c;
+}
+.ss-page.d7 .d7-customer h2 {
+  margin: 2px 0 18px;
+  font-size: 22px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.d7-customer dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+.d7-customer dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.d7-customer dd small {
+  margin-left: 6px;
+}
+.d7-art {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.d7-art .ap-stage {
+  flex: 1 1 170px;
+  min-height: 170px;
+}
+.d7-art .ap-stage > button {
+  padding: 14px;
+}
+.d7-artname {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+}
+.d7-artname > span {
+  min-width: 0;
+}
+.d7-artname strong,
+.d7-artname small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.d7-artname strong {
+  font-weight: 600;
+}
+.d7-intro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+.d7-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  color: #54687c;
+}
+.d7-work > .MuiAlert-root {
+  border-radius: 0;
+}
+.d7-work table {
+  table-layout: fixed;
+}
+.d7-work thead th {
+  padding-inline: 8px;
+}
+.d7-work thead th:first-child {
+  width: 52px;
+  text-align: center;
+}
+.d7-work thead th:nth-child(2) {
+  width: 17%;
+}
+.d7-work thead th:last-child {
+  width: 176px;
+}
+.d7-work tbody th,
+.d7-work td {
+  padding: 9px 8px;
+  vertical-align: top;
+  border-top: 1px solid #e7edf3;
+}
+.d7-work tbody tr.on {
+  background: #f4faff;
+}
+.d7-work tbody tr.over {
+  background: #dceefb;
+}
+.d7-check {
+  text-align: center;
+}
+.d7-work tbody th {
+  padding-top: 19px;
+  font-weight: 600;
+}
+.d7-pick {
+  cursor: pointer;
+}
+.d7-work td small,
+.d7-work th small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.d7 .d7-work small.d7-bad,
+.d7 .d7-work small.d7-short {
+  font-weight: 600;
+}
+.d7-work td > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 10px;
+  font: inherit;
+  color: #152b42;
+  background: #fff;
+  border: 1px solid #b9c9d7;
+  border-radius: 6px;
+}
+.d7-work td > input:disabled {
+  color: #405870;
+  background: #f1f5f8;
+}
+.d7-work td > input:focus-visible {
+  outline: 3px solid #7cc0ec;
+  outline-offset: 1px;
+}
+.d7-work td > input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+.d7-file > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.d7-file .MuiButton-root {
+  min-height: 42px;
+}
+.d7-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 12px 20px;
+  background: #fff;
+  border-top: 1px solid #dae4ec;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 -4px 12px rgb(21 43 66 / 6%);
+}
+.d7-foot p {
+  margin-right: auto;
+}
+.d7-foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.d7-warnings {
+  padding-left: 20px;
+  margin: 0 0 14px;
+}
+.d7-warnings li {
+  margin-bottom: 6px;
+}
+.d7-pending {
+  display: grid;
+  gap: 14px;
+}
+.d7-pending.MuiDialogContent-root {
+  padding-top: 8px;
+}
+.d7-pending p {
+  margin: 0;
+  color: #54687c;
+}
+
+/* Pages with several panels keep the bar at the end of the page. */
+.d7-form > .d7-foot {
+  box-sizing: border-box;
+  border: 1px solid #dae4ec;
+  border-radius: 10px 10px 0 0;
+}
+.np-form > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.d7-form .np-panel,
+.d7-form .pr-panel {
+  margin: 0;
+}
+.d7-form .MuiInputBase-root {
+  font-size: 14px;
+}
+.d7-form .MuiFormHelperText-root {
+  margin: 3px 0 0;
+  font: 12px/1.4 Inter, Arial, sans-serif;
+  color: #54687c;
+}
+.d7-form .MuiFormHelperText-root.Mui-error {
+  color: #b3261e;
+}
+.d7-form .MuiFormControl-root {
+  min-width: 0;
+  scroll-margin: 110px 0;
+}
+
+/* Each component becomes a card. Components not selected stay one line. */
+@container ss (max-width: 860px) {
+  .d7-work table,
+  .d7-work tbody {
+    display: block;
+  }
+  .d7-work thead {
+    display: none;
+  }
+  .d7-work tbody tr {
+    display: grid;
+    grid-template-columns: 44px repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    padding: 8px 16px;
+    border-top: 1px solid #e7edf3;
+  }
+  .d7-work tbody tr.on {
+    padding-bottom: 14px;
+  }
+  .d7-work tbody th,
+  .d7-work td {
+    padding: 0;
+    border: 0;
+  }
+  .d7-work tbody th {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    gap: 0 10px;
+    align-items: center;
+  }
+  .d7-work th small {
+    margin: 0;
+  }
+  .d7-work tr:not(.on) td:not(.d7-check) {
+    display: none;
+  }
+  .d7-work td[data-label]::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: #54687c;
+    content: attr(data-label);
+  }
+  .d7-work .d7-length {
+    grid-column: 1 / 3;
+  }
+  .d7-work .d7-file {
+    grid-column: 1 / -1;
+  }
+}
+@container ss (max-width: 700px) {
+  .d7-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .d7-customer {
+    padding: 16px;
+  }
+  .d7-customer dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+}
+@container ss (max-width: 520px) {
+  .d7-work tbody tr {
+    grid-template-columns: 44px repeat(5, minmax(0, 1fr));
+  }
+  .d7-work .d7-length {
+    grid-column: 1 / 4;
+  }
+  .d7-work .d7-breadth {
+    grid-column: 4 / 7;
+  }
+  .d7-work .d7-thickness {
+    grid-column: 1 / 3;
+  }
+  .d7-work .d7-ups {
+    grid-column: 3 / 5;
+  }
+  .d7-work .d7-sheets {
+    grid-column: 5 / 7;
+  }
+  .d7-foot {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .d7-foot p {
+    margin: 0;
+  }
+  /* The back arrow at the top does the same. */
+  .d7-foot > .d7-cancel {
+    display: none;
+  }
+  .d7-foot > div {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .d7-foot > div .MuiButton-root {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}

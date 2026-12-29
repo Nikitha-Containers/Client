@@ -1,720 +1,536 @@
-import useWorkflow from "../useWorkflow";
-import { useDrawing } from "../Artwork";
-import OrderEditor from "../OrderEditor";
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import Box from "@mui/material/Box";
+import { useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
-  Grid,
-  Typography,
-  TextField,
   Button,
   Dialog,
-  DialogTitle,
-  IconButton,
-  DialogContent,
-  Select,
-  MenuItem,
   DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
 } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import "../../../pages/pagestyle.scss";
 import { toast } from "react-toastify";
+import server from "../../../../server/server";
+import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
+import { componentNames } from "../components";
+import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
+import OrderEditor from "../OrderEditor";
+import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
+import useWorkflow from "../useWorkflow";
+import WorkflowNotice from "../WorkflowNotice";
+import PrintTable from "./PrintTable";
+import ProcessDialog, { chosen, kinds } from "./ProcessDialog";
 
-// Lazy Loading
-const CoatingTypeModal = lazy(() =>
-  import("./CoatingColorModal").then((m) => ({
-    default: m.CoatingTypeModal,
-  })),
-);
-
-const PrintingColorModal = lazy(() =>
-  import("./CoatingColorModal").then((m) => ({
-    default: m.PrintingColorModal,
-  })),
-);
-
-const VarnishModal = lazy(() =>
-  import("./CoatingColorModal").then((m) => ({
-    default: m.VarnishModal,
-  })),
-);
-
+const home = "/printingmanager_dashboard";
+const sizes = [
+  ["length", "Length"],
+  ["breadth", "Breadth"],
+  ["thickness", "Thickness"],
+  ["ups", "Ups", true],
+  ["sheets", "Sheets", true],
+];
 const headers = [
   "Component",
-  "Length",
-  "Breadth",
-  "Thickness",
-  "Ups",
-  "Sheets",
+  ...sizes.map(([, label]) => label),
   "Source file",
-  "Coating",
-  "Print colour",
-  "Varnish",
+  ...Object.values(kinds).map((k) => k.title),
 ];
+const reasons = [
+  "Printer Colors Not Available",
+  "Artwork Change",
+  "SO Correction",
+];
+const has = (v) => Number(v) > 0;
+const text = (v) => String(v ?? "").trim();
+const fmt = (n) => Number(n).toLocaleString("en-IN");
+const needed = (ups, quantity) =>
+  has(ups) && has(quantity) ? Math.ceil(Number(quantity) / Number(ups)) : 0;
+const line = (kind, spec) =>
+  chosen(kind, spec)
+    .map(([label, v]) => (label ? label + ": " : "") + v)
+    .join(". ");
 
-// Component Row Start Here
-const ComponentRow = ({
-  component,
+function problems(part) {
+  const errors = {};
+  for (const [field, label, whole] of sizes)
+    if (!has(part[field]))
+      errors[field] = text(part[field])
+        ? label + " must be above 0"
+        : "Enter " + label.toLowerCase();
+    else if (whole && !/^\d+$/.test(part[field]))
+      errors[field] = "Enter a whole number";
+  for (const kind of Object.keys(kinds)) {
+    if (
+      kinds[kind].groups.some(([g]) => {
+        const other = part[kind]?.[g]?.Other;
+        return other && !other.name?.trim();
+      })
+    )
+      errors[kind] = "Enter the name for Other";
+    else if (!chosen(kind, part[kind]).length)
+      errors[kind] = "Choose, or mark as not needed";
+  }
+  return errors;
+}
+
+function Row({
   name,
-  onViewFile,
-  onOpenCoating,
-  selectedCoating,
-  onOpenColor,
-  selectedColor,
-  onOpenVarnish,
-  selectedVarnish,
-  totalQty,
-  onChangeField,
-  isFieldModified,
-}) => {
-  const originalSheets =
-    component.ups && totalQty
-      ? Math.ceil(Number(totalQty) / Number(component.ups))
-      : "";
+  part,
+  first,
+  quantity,
+  errors,
+  locked,
+  edit,
+  pick,
+  view,
+}) {
+  const need = needed(part.ups, quantity);
+  const short = need && has(part.sheets) ? need - Number(part.sheets) : 0;
   return (
     <div className="ne-grid ne-row" role="group" aria-label={name}>
       <div className="ne-cell" data-label={headers[0]}>
-        <div className="ne-text"> {name}</div>
+        <div className="ne-text">{name}</div>
       </div>
-      <div className="ne-cell" data-label={headers[1]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Length" }}
-            size="small"
-            type="number"
-            value={component?.length}
-            onChange={(e) => onChangeField(name, "length", e.target.value)}
-            sx={
-              isFieldModified(name, "length")
-                ? { backgroundColor: "#fff9c4" }
-                : {}
-            }
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[2]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Breadth" }}
-            size="small"
-            type="number"
-            value={component?.breadth}
-            onChange={(e) => onChangeField(name, "breadth", e.target.value)}
-            sx={
-              isFieldModified(name, "breadth")
-                ? { backgroundColor: "#fff9c4" }
-                : {}
-            }
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[3]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Thickness" }}
-            size="small"
-            type="text"
-            value={component?.thickness}
-            onChange={(e) => onChangeField(name, "thickness", e.target.value)}
-            sx={
-              isFieldModified(name, "thickness")
-                ? { backgroundColor: "#fff9c4" }
-                : {}
-            }
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[4]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Ups" }}
-            size="small"
-            type="number"
-            value={component.ups}
-            onChange={(e) => onChangeField(name, "ups", e.target.value)}
-            sx={
-              isFieldModified(name, "ups") ? { backgroundColor: "#fff9c4" } : {}
-            }
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[5]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Sheets" }}
-            size="small"
-            type="number"
-            label={originalSheets}
-            value={component?.sheets}
-            onChange={(e) => onChangeField(name, "sheets", e.target.value)}
-            InputLabelProps={{ shrink: true }}
-            sx={{
-              "& .MuiInputLabel-root": {
-                color: "green",
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "green",
-              },
-              ...(isFieldModified(name, "sheets") && {
-                backgroundColor: "#fff9c4",
-              }),
-            }}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[6]}>
-        <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
-          <div className="ne-content">
-            <button
-              className="ne-view"
-              aria-label={"View Source file for " + name}
-              onClick={() => onViewFile(name)}
-              style={{ cursor: "pointer" }}
-            >
-              <VisibilityIcon /> View
-            </button>
-          </div>
-        </Box>
-      </div>
-      <div className="ne-cell" data-label={headers[7]}>
-        <div className="ne-upload">
-          <Button
-            aria-label={"Coating for " + name}
-            color={selectedCoating[name] ? "success" : "primary"}
-            variant="outlined"
-            onClick={() => onOpenCoating(name)}
-          >
-            {selectedCoating[name] ? "Edit" : "Select"}
-          </Button>
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[8]}>
-        <div className="ne-upload">
-          <Button
-            aria-label={"Print colour for " + name}
-            color={selectedColor[name] ? "success" : "primary"}
-            variant="outlined"
-            onClick={() => onOpenColor(name)}
-          >
-            {selectedColor[name] ? "Edit" : "Select"}
-          </Button>
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[9]}>
-        <div className="ne-upload">
-          <Button
-            aria-label={"Varnish for " + name}
-            color={selectedVarnish[name] ? "success" : "primary"}
-            variant="outlined"
-            onClick={() => onOpenVarnish(name)}
-          >
-            {selectedVarnish[name] ? "Edit" : "Select"}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-};
-// Component Row End Here
-
-// Main Component Started Here
-function EditPrint() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { design } = location?.state || {};
-  const flow = useWorkflow(design, "printingmanager");
-
-  const [formData] = useState({
-    customer_name: design?.customer_name || "",
-    saleorder_no: design?.saleorder_no,
-    posting_date: design?.posting_date
-      ? new Date(design?.posting_date).toISOString().split("T")[0]
-      : "",
-    item_quantity: design?.item_quantity || "",
-    sales_employee: design?.sales_employee || "",
-    telephone: design?.telephone || "",
-    art_work: design?.art_work || "NA",
-  });
-
-  const [components, setComponents] = useState({});
-  const [initialComponents, setInitialComponents] = useState({});
-
-  // Preview Modal
-  const drawing = useDrawing(design);
-
-  // Coating & Color
-  const [selectedComponent, setSelectedComponent] = useState("");
-
-  const [selectedCoating, setSelectedCoating] = useState({});
-  const [coatingModal, setCoatingModal] = useState(false);
-
-  const [selectedColor, setSelectedColor] = useState({});
-  const [colorModal, setColorModal] = useState(false);
-
-  const [selectedVarnish, setSelectedVarnish] = useState({});
-  const [varnishModal, setVarnishModal] = useState(false);
-
-  //Pending Dialog
-  const [openPending, setOpenPending] = useState(false);
-  const [pendingData, setPendingData] = useState({
-    reason: "",
-    otherReason: "",
-  });
-
-  // Common Pending Reasons
-  const pendingReasons = [
-    "Printer Colors Not Available",
-    "Artwork Change",
-    "SO Correction",
-  ];
-
-  const initialComponentsState = useMemo(() => {
-    const names = [
-      "Lid",
-      "Body",
-      "Bottom",
-      "Lid & Body",
-      "Lid & Body & Bottom",
-      "Body & Bottom",
-    ];
-
-    return Object.fromEntries(
-      names.map((n) => [
-        n,
-        {
-          length: "",
-          breadth: "",
-          thickness: "",
-          ups: "",
-          sheets: "",
-          file: null,
-        },
-      ]),
-    );
-  }, []);
-
-  useEffect(() => {
-    if (!design?.components) return;
-
-    const updatedComponents = { ...initialComponentsState };
-
-    Object.entries(design?.components).forEach(([name, comp]) => {
-      if (updatedComponents[name]) updatedComponents[name] = { ...comp };
-    });
-
-    setComponents(updatedComponents);
-    setInitialComponents(updatedComponents);
-  }, [design, initialComponentsState]);
-
-  // Initial State For Coating Type & Printing Values
-  useEffect(() => {
-    if (!design?.components) return;
-
-    const coatingInit = {};
-    const colorInit = {};
-    const varnishInit = {};
-
-    Object.entries(design.components).forEach(([name, comp]) => {
-      if (comp.coating) {
-        coatingInit[name] = {
-          insideColor: comp.coating.insideColor || {},
-          outsideColor: comp.coating.outsideColor || {},
-        };
-      }
-
-      if (comp.printingColor) {
-        colorInit[name] = {
-          normalColor: comp.printingColor.normalColor || {},
-          splColor: comp.printingColor.splColor || {},
-        };
-      }
-
-      if (comp.varnish) {
-        varnishInit[name] = {
-          varnish: comp.varnish.varnish || {},
-        };
-      }
-    });
-
-    setSelectedCoating(coatingInit);
-    setSelectedColor(colorInit);
-    setSelectedVarnish(varnishInit);
-  }, [design]);
-
-  // Pending Reason
-  useEffect(() => {
-    const reason = design?.printingmanager_pending_details?.pending_reason;
-    if (!reason) return;
-
-    setPendingData({
-      reason: pendingReasons?.includes(reason) ? reason : "Others",
-      otherReason: pendingReasons?.includes(reason) ? "" : reason,
-    });
-  }, [design]);
-
-  // Handle View
-  const handleViewFile = (componentName) => {
-    const component = components[componentName];
-    drawing.view(component?.file, componentName);
-  };
-
-  const handleComponentChange = (componentName, field, value) => {
-    setComponents((prev) => ({
-      ...prev,
-      [componentName]: {
-        ...prev[componentName],
-        [field]: value,
-      },
-    }));
-  };
-
-  // Handle Coating Modal
-  const handleCoatingModal = (name) => {
-    setSelectedComponent(name);
-    setCoatingModal(true);
-  };
-
-  const handleCloseCoating = () => setCoatingModal(false);
-
-  const handleSaveCoating = (value) => {
-    setSelectedCoating((prev) => ({
-      ...prev,
-      [selectedComponent]: value,
-    }));
-    setCoatingModal(false);
-  };
-
-  // Handle Printing Color
-  const handleColorModal = (name) => {
-    setSelectedComponent(name);
-    setColorModal(true);
-  };
-
-  const handleCloseColor = () => setColorModal(false);
-
-  const handleSaveColor = (value) => {
-    setSelectedColor((prev) => ({
-      ...prev,
-      [selectedComponent]: value,
-    }));
-    setColorModal(false);
-  };
-
-  // Handle Varnish Modal
-
-  const handleVarnishModal = (name) => {
-    setSelectedComponent(name);
-    setVarnishModal(true);
-  };
-
-  const handleCloseVarnish = () => setVarnishModal(false);
-
-  const handleSaveVarnish = (value) => {
-    setSelectedVarnish((prev) => ({
-      ...prev,
-      [selectedComponent]: value,
-    }));
-    setVarnishModal(false);
-  };
-
-  const handleSubmit = async (type) => {
-    const printingmanager_status = type === "PENDING" ? 1 : 2;
-
-    const componentsPayload = {};
-    const missingComponents = [];
-
-    Object.entries(components).forEach(([name, data]) => {
-      const original = design?.components?.[name];
-      if (!original?.selected) return;
-
-      const coating = selectedCoating[name];
-      const printing = selectedColor[name];
-      const varnish = selectedVarnish[name];
-
-      if (type === "FINAL") {
-        const isCoatingEmpty =
-          !coating ||
-          (Object.keys(coating.insideColor || {}).length === 0 &&
-            Object.keys(coating.outsideColor || {}).length === 0);
-
-        const isPrintingEmpty =
-          !printing ||
-          (Object.keys(printing.normalColor || {}).length === 0 &&
-            Object.keys(printing.splColor || {}).length === 0);
-
-        const isVarnishEmpty =
-          !varnish || Object.keys(varnish.varnish || {}).length === 0;
-
-        if (isCoatingEmpty && isPrintingEmpty && isVarnishEmpty) {
-          missingComponents.push(name);
-          return;
-        }
-      }
-
-      componentsPayload[name] = {
-        selected: true,
-        length: data.length,
-        breadth: data.breadth,
-        thickness: data.thickness,
-        ups: data.ups,
-        sheets: data.sheets,
-        coating: coating || {},
-        printingColor: printing || {},
-        varnish: varnish || {},
-      };
-    });
-
-    if (type === "FINAL" && missingComponents.length) {
-      toast.error(
-        `Select coating & printing color for: ${missingComponents.join(", ")}`,
-      );
-      return;
-    }
-
-    const payload = {
-      unique_id: design.unique_id,
-      ...formData,
-      components: componentsPayload,
-      printingmanager_status,
-      printingmanager_pending_details:
-        type === "PENDING"
-          ? {
-              pending_reason:
-                pendingData.reason === "Others"
-                  ? pendingData.otherReason
-                  : pendingData.reason,
-            }
-          : design?.printingmanager_pending_details || {},
-    };
-
-    try {
-      if (!(await flow.save(payload))) return;
-
-      if (type === "PENDING") {
-        toast.error("Design moved to Pending");
-      } else {
-        toast.success("Design saved successfully");
-      }
-      navigate("/printingmanager_dashboard");
-    } catch (error) {
-      const errorMessage = error.response?.data?.error || error.message;
-      toast.error(errorMessage);
-    }
-  };
-
-  const handleCancel = () => {
-    navigate("/printingmanager_dashboard");
-  };
-
-  const isFieldModified = (name, field) => {
-    return initialComponents?.[name]?.[field] !== components?.[name]?.[field];
-  };
-
-  return (
-    <Box>
-      <Box>
-        <OrderEditor
-          flow={flow}
-          stage="print"
-          order={formData}
-          headers={headers}
-          unique_id={design?.unique_id}
-          onCancel={handleCancel}
-          onPending={() => setOpenPending(true)}
-          onSubmit={() => handleSubmit("FINAL")}
-        >
-          {Object.entries(components)
-            .filter(([key]) =>
-              Object.keys(design?.components || {}).includes(key),
-            )
-            .map(([key, component]) => (
-              <ComponentRow
-                key={key}
-                component={component}
-                name={key}
-                onViewFile={handleViewFile}
-                onOpenCoating={handleCoatingModal}
-                selectedCoating={selectedCoating}
-                onOpenColor={handleColorModal}
-                selectedColor={selectedColor}
-                onOpenVarnish={handleVarnishModal}
-                selectedVarnish={selectedVarnish}
-                onChangeField={handleComponentChange}
-                totalQty={design?.item_quantity}
-                isFieldModified={isFieldModified}
-              />
-            ))}
-        </OrderEditor>
-
-        {drawing.viewer}
-
-        {/* Pending Dialouge */}
-        <Dialog
-          className="ne-dialog"
-          open={openPending}
-          onClose={() => setOpenPending(false)}
-          maxWidth="sm"
-          fullWidth
-          PaperProps={{ sx: { borderRadius: "10px" } }}
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-            }}
-          >
-            <Typography variant="h6" fontWeight="bold" color="text.primary">
-              Pending
-            </Typography>
-
-            <IconButton
-              aria-label="Close"
-              onClick={() => setOpenPending(false)}
-              sx={{ color: "#3b3b3b" }}
-            >
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-
-          <DialogContent dividers>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 5 }}>
-                <Typography>Reason for Pending</Typography>
-              </Grid>
-              <Grid size={{ xs: 12, sm: 7 }}>
-                <Select
-                  inputProps={{ "aria-label": "Pending reason" }}
-                  fullWidth
-                  size="small"
-                  value={pendingData?.reason ?? ""}
-                  displayEmpty
-                  onChange={(e) =>
-                    setPendingData({
-                      ...pendingData,
-                      reason: e.target.value,
-                    })
-                  }
-                >
-                  <MenuItem value="" disabled>
-                    Select
-                  </MenuItem>
-
-                  {pendingReasons.map((reason) => (
-                    <MenuItem key={reason} value={reason}>
-                      {reason}
-                    </MenuItem>
-                  ))}
-                  <MenuItem value="Others">Others</MenuItem>
-                </Select>
-              </Grid>
-
-              {pendingData.reason === "Others" && (
-                <>
-                  <Grid size={{ xs: 12, sm: 5 }}>
-                    <Typography>Enter Reason</Typography>
-                  </Grid>
-
-                  <Grid size={{ xs: 12, sm: 7 }}>
-                    <TextField
-                      autoFocus
-                      fullWidth
-                      size="small"
-                      multiline
-                      rows={3}
-                      placeholder="Enter Pending Reason"
-                      value={pendingData?.otherReason}
-                      onChange={(e) =>
-                        setPendingData({
-                          ...pendingData,
-                          otherReason: e.target.value,
-                        })
-                      }
-                    />
-                  </Grid>
-                </>
-              )}
-            </Grid>
-          </DialogContent>
-
-          <DialogActions
-            sx={{
-              justifyContent: "flex-end",
-              p: 2,
-              gap: 2,
-            }}
-          >
-            <Button
-              variant="outlined"
-              color="inherit"
-              onClick={() => setOpenPending(false)}
-              sx={{ minWidth: 100 }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => {
-                if (!pendingData?.reason) {
-                  toast.error("Please Select Pending Reason");
-                  return;
-                }
-
-                if (
-                  pendingData.reason === "Others" &&
-                  !pendingData.otherReason.trim()
-                ) {
-                  toast.error("Please Enter Pending Reason");
-                  return;
-                }
-
-                setOpenPending(false);
-                handleSubmit("PENDING");
+      {sizes.map(([field, label, whole]) => {
+        const changed = text(part[field]) !== text(first[field]);
+        const hint =
+          errors[field] ||
+          (field === "sheets" && need
+            ? short > 0
+              ? fmt(short) + " short of " + fmt(need)
+              : "Needed: " + fmt(need)
+            : changed && "Was " + (text(first[field]) || "empty"));
+        return (
+          <div key={field} className="ne-cell" data-label={label}>
+            <TextField
+              id={"pm-" + name + "-" + field}
+              size="small"
+              value={part[field] ?? ""}
+              disabled={locked}
+              error={Boolean(errors[field])}
+              helperText={hint || ""}
+              FormHelperTextProps={{
+                className:
+                  !errors[field] && short > 0 && field === "sheets"
+                    ? "short"
+                    : "",
               }}
+              inputProps={{
+                "aria-label": name + " " + label,
+                inputMode: whole ? "numeric" : "decimal",
+                autoComplete: "off",
+              }}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                if (!(whole ? /^\d{0,9}$/ : /^\d{0,6}\.?\d{0,4}$/).test(v))
+                  return;
+                // New ups need another number of sheets.
+                edit({
+                  [field]: v,
+                  ...(field === "ups" &&
+                    needed(v, quantity) && {
+                      sheets: String(needed(v, quantity)),
+                    }),
+                });
+              }}
+              sx={
+                changed
+                  ? { "& .MuiInputBase-root": { bgcolor: "#fff9c4" } }
+                  : {}
+              }
+            />
+          </div>
+        );
+      })}
+      <div className="ne-cell" data-label="Source file">
+        <button
+          type="button"
+          className="ne-view"
+          aria-label={"View Source file for " + name}
+          onClick={() => view(part.file, name)}
+          style={{ cursor: "pointer" }}
+        >
+          <VisibilityIcon /> View
+        </button>
+      </div>
+      {Object.entries(kinds).map(([kind, { title }]) => {
+        const lines = chosen(kind, part[kind]);
+        return (
+          <div key={kind} className="ne-cell ne-pick" data-label={title}>
+            <Button
+              id={"pm-" + name + "-" + kind}
+              variant="outlined"
+              disabled={locked}
+              color={errors[kind] ? "error" : "primary"}
+              aria-label={title + " for " + name}
+              onClick={() => pick(kind)}
             >
-              Save
+              {lines.length ? "Edit" : "Select"}
             </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Coating Type & Printing Color Modal */}
-        <Suspense fallback={null}>
-          {coatingModal && (
-            <CoatingTypeModal
-              open={coatingModal}
-              onClose={handleCloseCoating}
-              selectedComponent={selectedComponent}
-              onSubmit={handleSaveCoating}
-              value={selectedCoating[selectedComponent]}
-            />
-          )}
-
-          {colorModal && (
-            <PrintingColorModal
-              open={colorModal}
-              onClose={handleCloseColor}
-              selectedComponent={selectedComponent}
-              onSubmit={handleSaveColor}
-              value={selectedColor[selectedComponent]}
-            />
-          )}
-
-          {varnishModal && (
-            <VarnishModal
-              open={varnishModal}
-              onClose={handleCloseVarnish}
-              selectedComponent={selectedComponent}
-              onSubmit={handleSaveVarnish}
-              value={selectedVarnish[selectedComponent]}
-            />
-          )}
-        </Suspense>
-      </Box>
-    </Box>
+            {lines.length > 0 && (
+              <ul>
+                {lines.map(([label, v]) => (
+                  <li key={label}>
+                    {label && <b>{label}: </b>}
+                    {v}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {errors[kind] && <p>{errors[kind]}</p>}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
-export default EditPrint;
+function initial(design) {
+  const saved = design?.components || {};
+  return Object.fromEntries(
+    componentNames
+      .filter((n) => saved[n] && saved[n].selected !== false)
+      .map((n) => [n, { ...saved[n] }]),
+  );
+}
+
+export default function EditPrint() {
+  const navigate = useNavigate();
+  const { state, pathname } = useLocation();
+  const { design } = state || {};
+  const popups = pathname.endsWith("_old"); // The earlier design.
+  const artwork = useArtwork(design?.unique_id);
+  const flow = useWorkflow(design, "printingmanager");
+  const drawing = useDrawing(design);
+  const [first] = useState(() => initial(design));
+  const [parts, setParts] = useState(first);
+  const [dirty, setDirty] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [picking, setPicking] = useState(null);
+  const [pending, setPending] = useState(false);
+  const old = design?.printingmanager_pending_details?.pending_reason || "";
+  const [reason, setReason] = useState(
+    !old ? "" : reasons.includes(old) ? old : "Others",
+  );
+  const [other, setOther] = useState(reasons.includes(old) ? "" : old);
+  const [reasonError, setReasonError] = useState("");
+  const locked = flow.disabled;
+  useLeaveGuard(dirty && !flow.busy);
+
+  const names = Object.keys(parts);
+  const quantity = design?.item_quantity;
+  const open = names.flatMap((n) =>
+    Object.keys(kinds).filter((k) => !chosen(k, parts[n][k]).length),
+  ).length;
+  const edit = (update) => {
+    setDirty(true);
+    setParts(update);
+  };
+
+  async function save(status, next) {
+    const components = Object.fromEntries(
+      names.map((n) => {
+        const p = parts[n];
+        return [
+          n,
+          {
+            selected: true,
+            ...Object.fromEntries(sizes.map(([f]) => [f, text(p[f])])),
+            ...Object.fromEntries(
+              Object.keys(kinds).map((k) => [k, tidy(k, p[k])]),
+            ),
+          },
+        ];
+      }),
+    );
+    try {
+      const saved = await flow.save({
+        unique_id: design.unique_id,
+        components,
+        printingmanager_status: status,
+        printingmanager_pending_details: {
+          pending_reason:
+            status === 2 ? old : reason === "Others" ? other.trim() : reason,
+        },
+      });
+      if (!saved) return;
+      setDirty(false);
+      toast.success(status === 1 ? "Saved as pending" : "Sent to Film Plate");
+      if (next) return openNext();
+      navigate(home, { replace: true });
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Could not save the order. Try again.",
+      );
+    }
+  }
+  async function openNext() {
+    try {
+      const { data } = await server.get(
+        "/design/next/" + encodeURIComponent(design.unique_id),
+      );
+      if (data) {
+        navigate("/edit_print", { replace: true, state: data });
+        window.scrollTo(0, 0);
+        return;
+      }
+      toast.info("No new orders are left");
+    } catch {
+      toast.error("Could not open the next order. Choose it from the list.");
+    }
+    navigate(home, { replace: true });
+  }
+  function submit(next) {
+    if (!names.length) return toast.error("This order has no components");
+    setChecked(true);
+    for (const n of names) {
+      const [field] = Object.keys(problems(parts[n]));
+      if (!field) continue;
+      const size = ["length", "breadth", "thickness"].includes(field);
+      if (!popups && size) setPicking({ name: n, kind: "size" });
+      else if (!popups && kinds[field]) setPicking({ name: n, kind: field });
+      setTimeout(() => {
+        const node = document.getElementById("pm-" + n + "-" + field);
+        node?.focus();
+        node?.scrollIntoView({ block: "center" });
+      });
+      return toast.error("Check the details of " + n);
+    }
+    save(2, next);
+  }
+  function hold() {
+    if (!reason) return setReasonError("Select a reason");
+    if (reason === "Others" && !other.trim())
+      return setReasonError("Enter the reason");
+    setPending(false);
+    // A pending order may be incomplete, but a typed 0 cannot be saved.
+    for (const n of names)
+      for (const [f, label] of sizes)
+        if (text(parts[n][f]) && !has(parts[n][f]))
+          return toast.error(`${n}: ${label} must be above 0`);
+    save(1);
+  }
+
+  function setUps(n, v) {
+    // New ups need another number of sheets.
+    const need = needed(v, quantity);
+    edit((p) => ({
+      ...p,
+      [n]: { ...p[n], ups: v, ...(need && { sheets: String(need) }) },
+    }));
+  }
+  function sheetsOf(n) {
+    const need = needed(parts[n].ups, quantity);
+    const short = need && has(parts[n].sheets) ? need - parts[n].sheets : 0;
+    return {
+      short: short > 0,
+      hint:
+        need &&
+        (short > 0
+          ? fmt(short) + " short of " + fmt(need)
+          : "Needed: " + fmt(need)),
+    };
+  }
+  function copyAll(from) {
+    const others = names.filter((n) => n !== from);
+    const used = others.filter((n) =>
+      Object.keys(kinds).some((k) => chosen(k, parts[n][k]).length),
+    );
+    if (
+      used.length &&
+      !window.confirm(
+        "Replace the coating, print colour and varnish of " +
+          used.join(", ") +
+          "?",
+      )
+    )
+      return;
+    edit((p) => {
+      const next = { ...p };
+      for (const n of others)
+        for (const k of Object.keys(kinds))
+          next[n] = { ...next[n], [k]: p[from][k] || {} };
+      return next;
+    });
+    toast.success("Copied to " + others.join(", "));
+  }
+
+  if (!design) return <Navigate to={home} replace />;
+  const shared = {
+    flow,
+    note: !locked && open > 0 ? open + " still to choose" : "",
+    onCancel: () => canLeave() && navigate(home, { replace: dirty }),
+    onPending: () => {
+      setReasonError("");
+      setPending(true);
+    },
+    onSubmit: () => submit(false),
+    onNext: locked && !flow.busy ? undefined : () => submit(true),
+  };
+  return (
+    <>
+      {!popups && (
+        <div className="ss-page d7 d7-form">
+          <OrderHead title="Printing manager" home={home} />
+          <WorkflowNotice flow={flow} />
+          <ArtworkNotice artwork={artwork} />
+          <OrderTop
+            order={design}
+            status={design.printingmanager_status}
+            artwork={artwork}
+          />
+          <PrintTable
+            names={names}
+            parts={parts}
+            first={first}
+            errorsOf={(n) => (checked ? problems(parts[n]) : {})}
+            locked={locked}
+            picked={picking}
+            setPicked={setPicking}
+            edit={(n, value) =>
+              edit((p) => ({ ...p, [n]: { ...p[n], ...value } }))
+            }
+            setUps={setUps}
+            sheetsOf={sheetsOf}
+            copyAll={copyAll}
+            view={drawing.view}
+          />
+          <OrderFoot {...shared} />
+        </div>
+      )}
+      {popups && (
+        <OrderEditor
+          {...shared}
+          stage="print"
+          order={{
+            ...design,
+            posting_date: design?.posting_date?.slice(0, 10),
+          }}
+          design={design}
+          headers={headers}
+          unique_id={design?.unique_id}
+        >
+          {names.map((n) => (
+            <Row
+              key={n}
+              name={n}
+              part={parts[n]}
+              first={first[n]}
+              quantity={quantity}
+              errors={checked ? problems(parts[n]) : {}}
+              locked={locked}
+              edit={(value) =>
+                edit((p) => ({ ...p, [n]: { ...p[n], ...value } }))
+              }
+              pick={(kind) => setPicking({ kind, name: n })}
+              view={drawing.view}
+            />
+          ))}
+        </OrderEditor>
+      )}
+      {drawing.viewer}
+      {popups && picking && (
+        <ProcessDialog
+          {...picking}
+          value={parts[picking.name][picking.kind]}
+          others={names
+            .filter((n) => n !== picking.name)
+            .map((n) => ({
+              name: n,
+              text: line(picking.kind, parts[n][picking.kind]),
+            }))}
+          onClose={() => setPicking(null)}
+          onSave={(spec, copy) => {
+            edit((p) => {
+              const next = { ...p };
+              for (const n of [picking.name, ...copy])
+                next[n] = { ...p[n], [picking.kind]: spec };
+              return next;
+            });
+            setPicking(null);
+          }}
+        />
+      )}
+      <Dialog
+        className="ss-dialog"
+        open={pending}
+        onClose={() => setPending(false)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Keep as pending</DialogTitle>
+        <DialogContent className="d7-pending">
+          <TextField
+            select
+            label="Reason"
+            size="small"
+            value={reason}
+            error={Boolean(reasonError) && !reason}
+            helperText={!reason && reasonError}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setReasonError("");
+            }}
+          >
+            {[...reasons, "Others"].map((r) => (
+              <MenuItem key={r} value={r}>
+                {r}
+              </MenuItem>
+            ))}
+          </TextField>
+          {reason === "Others" && (
+            <TextField
+              label="Enter the reason"
+              size="small"
+              multiline
+              minRows={2}
+              value={other}
+              error={Boolean(reasonError)}
+              helperText={reasonError}
+              inputProps={{ maxLength: 300 }}
+              onChange={(e) => {
+                setOther(e.target.value);
+                setReasonError("");
+              }}
+            />
+          )}
+          <p>What you entered so far is saved too.</p>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPending(false)}>Cancel</Button>
+          <Button variant="contained" onClick={hold}>
+            Save as pending
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+}
+
+// Older orders can hold an option with no number. It means nothing was chosen.
+function tidy(kind, spec) {
+  if (spec?.none) return { none: true };
+  const clean = {};
+  for (const [key, , options] of kinds[kind].groups) {
+    // The same order as on the page, whatever was clicked first.
+    const at = ([option]) => options.indexOf(option) + 1 || 99;
+    clean[key] = Object.fromEntries(
+      Object.entries(spec?.[key] || {})
+        .sort((a, b) => at(a) - at(b))
+        .flatMap(([option, v]) =>
+          option === "Other"
+            ? v?.name?.trim()
+              ? [[option, { name: v.name.trim(), count: Number(v.count) || 1 }]]
+              : []
+            : Number(v) >= 1
+              ? [[option, Number(v)]]
+              : [],
+        ),
+    );
+  }
+  const names = Object.entries(spec?.names || {}).filter(([, v]) => v.trim());
+  if (names.length)
+    clean.names = Object.fromEntries(names.map(([k, v]) => [k, v.trim()]));
+  return clean;
+}

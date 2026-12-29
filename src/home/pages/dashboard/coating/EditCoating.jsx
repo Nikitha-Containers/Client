@@ -1,4 +1,6 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
+import { noWork } from "../processes";
 import { useDrawing } from "../Artwork";
 import { ProductionPage, Crew, Process, OutputFields } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -31,15 +33,6 @@ const PENDING_REASONS = [
   "Machine Breakdown - Electrical",
   "No Man Power",
   "Flim Plate Damage",
-];
-
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
 ];
 
 // Helper Functions
@@ -344,7 +337,7 @@ function EditCoating() {
   // Initial component structure
   const initialComponentsState = useMemo(() => {
     const obj = {};
-    COMPONENT_NAMES.forEach((name) => {
+    componentNames.forEach((name) => {
       obj[name] = {
         length: "",
         breadth: "",
@@ -480,7 +473,8 @@ function EditCoating() {
   const validateAssignOperator = () => {
     let hasError = false;
 
-    if (!instructorName) {
+    // An older order without work here can still be passed on.
+    if (!instructorName && !noWork(design, "coating", planningData)) {
       setInstructorError(true);
       hasError = true;
     } else {
@@ -507,6 +501,7 @@ function EditCoating() {
     const newOutputErrors = {};
 
     Object.keys(design?.components || {}).forEach((name) => {
+      if (!getCoatingList(design.components[name]).length) return;
       const printed = outputMap[name]?.printed;
       const rejected = outputMap[name]?.rejected;
 
@@ -528,8 +523,7 @@ function EditCoating() {
     if (type === "PENDING") return true;
     for (const compName of Object.keys(design?.components || {})) {
       const { timers = {}, statusMap = {} } = coatingState[compName] || {};
-      if (Object.keys(timers).length === 0) return false;
-      for (const index of Object.keys(timers)) {
+      for (const index of getCoatingList(design.components[compName]).keys()) {
         const t = timers[index];
         if (!t?.startTime) return false;
         if (!t?.endTime || t.status !== "STOPPED") return false;
@@ -557,7 +551,10 @@ function EditCoating() {
       // Build coating_work_details.components
       const cwdComponents = {};
       Object.entries(components)
-        .filter(([compName]) => design?.components?.[compName])
+        .filter(
+          ([compName]) =>
+            getCoatingList(design?.components?.[compName]).length > 0,
+        )
         .forEach(([compName, comp]) => {
           const { timers = {}, statusMap = {} } = coatingState[compName] || {};
           const coating_process = {};
@@ -632,6 +629,7 @@ function EditCoating() {
           title="Coating"
           dashboard="/coating_dashboard"
           order={formData}
+          design={design}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
@@ -703,20 +701,22 @@ function EditCoating() {
             <div className="pr-title">
               <h2>Component output</h2>
             </div>
-            {Object.keys(design?.components || {}).map((name) => (
-              <div className="pr-output" key={name}>
-                <strong>{name}</strong>
-                <OutputFields
-                  {...{
-                    name,
-                    outputMap,
-                    outputErrors,
-                    setOutputMap,
-                    setOutputErrors,
-                  }}
-                />
-              </div>
-            ))}
+            {Object.keys(design?.components || {})
+              .filter((name) => getCoatingList(design.components[name]).length)
+              .map((name) => (
+                <div className="pr-output" key={name}>
+                  <strong>{name}</strong>
+                  <OutputFields
+                    {...{
+                      name,
+                      outputMap,
+                      outputErrors,
+                      setOutputMap,
+                      setOutputErrors,
+                    }}
+                  />
+                </div>
+              ))}
           </section>
         </ProductionPage>
 

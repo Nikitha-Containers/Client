@@ -1,4 +1,5 @@
 import useWorkflow from "../useWorkflow";
+import { componentNames } from "../components";
 import { useDrawing } from "../Artwork";
 import { ProductionPage, FinishRow, Fact } from "../Production";
 import { useEffect, useMemo, useState } from "react";
@@ -30,15 +31,6 @@ const PENDING_REASONS = [
   "Machine Breakdown - Electrical",
   "No Man Power",
   "Flim Plate Damage",
-];
-
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
 ];
 
 // Helper Functions
@@ -108,7 +100,7 @@ function EditDispatch() {
   // Initial component structure
   const initialComponentsState = useMemo(() => {
     const obj = {};
-    COMPONENT_NAMES.forEach((name) => {
+    componentNames.forEach((name) => {
       obj[name] = {
         length: "",
         breadth: "",
@@ -259,6 +251,7 @@ function EditDispatch() {
           title="Dispatch"
           dashboard="/dispatch_dashboard"
           order={formData}
+          design={design}
           unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}

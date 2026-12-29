@@ -1,5 +1,7 @@
 import WorkflowNotice from "./WorkflowNotice";
-import { Link } from "react-router-dom";
+import { named } from "./processes";
+import { Link, useLocation } from "react-router-dom";
+import OrderTop, { OrderFoot, OrderHead } from "./OrderTop";
 import {
   Button,
   MenuItem,
@@ -21,7 +23,42 @@ function Fact({ label, children }) {
   );
 }
 
-export function ProductionPage({
+export function ProductionPage(props) {
+  const old = useLocation().pathname.endsWith("_old");
+  return old ? <OldPage {...props} /> : <Page {...props} />;
+}
+
+function Page({
+  title,
+  dashboard,
+  design,
+  unique_id,
+  onCancel,
+  onPending,
+  onSubmit,
+  flow,
+  children,
+}) {
+  const artwork = useArtwork(unique_id);
+  const stage = dashboard.slice(1).replace("_dashboard", "");
+  return (
+    <div className="ss-page d7 d7-form pr-form">
+      <OrderHead title={title} home={dashboard} />
+      <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
+      <OrderTop
+        order={design}
+        status={design[stage + "_status"]}
+        artwork={artwork}
+      />
+      {children}
+      <OrderFoot {...{ flow, onCancel, onPending, onSubmit }} />
+    </div>
+  );
+}
+
+// The earlier design, kept for comparison.
+function OldPage({
   title,
   dashboard,
   order,
@@ -36,7 +73,7 @@ export function ProductionPage({
   return (
     <section className="pr-page">
       <header>
-        <Link to={dashboard} aria-label="Back to dashboard">
+        <Link to={dashboard + "_old"} aria-label="Back to dashboard">
           <ArrowBack fontSize="small" />
         </Link>
         <h1>{title}</h1>
@@ -226,7 +263,7 @@ export function Process({
     <article className="pr-process" aria-label={part.name + " " + process}>
       <div className="pr-meta">
         <Part {...part} />
-        <Fact label="Process">{process}</Fact>
+        <Fact label="Process">{named(process, part.component)}</Fact>
         <Fact label="Machine">{plan.machine || "Unassigned"}</Fact>
         <Fact label="Plan">{plan.plan || "–"}</Fact>
       </div>

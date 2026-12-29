@@ -1,5 +1,5 @@
-import DepartmentDashboard from "../DepartmentDashboard";
+import OrderList from "../OrderList";
 
 export default function PrintingManager() {
-  return <DepartmentDashboard title="Printing manager" editor="/edit_print" />;
+  return <OrderList title="Printing manager" editor="/edit_print" />;
 }

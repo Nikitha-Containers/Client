@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import { departments } from "./pages/dashboard/departments";
 
 const Management = lazy(() => import("./pages/admin/Management"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -12,6 +13,19 @@ const DesigningDashboard = lazy(
 const EditDesign = lazy(
   () => import("./pages/dashboard/desigining/EditDesign"),
 );
+const DesigningDashboardCards = lazy(
+  () => import("./pages/dashboard/desigining/DesigningDashboardCards"),
+);
+const EditDesignCards = lazy(
+  () => import("./pages/dashboard/desigining/EditDesignCards"),
+);
+const DesigningDashboardOld = lazy(
+  () => import("./pages/dashboard/desigining/DesigningDashboardOld"),
+);
+const EditDesignOld = lazy(
+  () => import("./pages/dashboard/desigining/EditDesignOld"),
+);
+const OldDashboard = lazy(() => import("./pages/dashboard/OldDashboard"));
 const EditPlan = lazy(() => import("./pages/dashboard/planning/EditPlan"));
 const Planning = lazy(() => import("./pages/dashboard/planning/Planning"));
 const EditPrint = lazy(() => import("./pages/dashboard/printing/EditPrint"));
@@ -68,6 +82,22 @@ export const ROUTE_CONFIG = {
       key: "Dashboard",
     },
     { path: "/edit_design", component: EditDesign, key: "Dashboard" },
+    {
+      path: "/designing_dashboard_cards",
+      component: DesigningDashboardCards,
+      key: "Dashboard",
+    },
+    {
+      path: "/edit_design_cards",
+      component: EditDesignCards,
+      key: "Dashboard",
+    },
+    {
+      path: "/designing_dashboard_old",
+      component: DesigningDashboardOld,
+      key: "Dashboard",
+    },
+    { path: "/edit_design_old", component: EditDesignOld, key: "Dashboard" },
     { path: "/sync_with_so", component: SyncWithSo, key: "Sync With SO" },
     {
       path: "/sync_with_so_old",
@@ -185,3 +215,13 @@ export const ROUTE_CONFIG = {
     { path: "/employee_config", component: EmployeeConfig, key: "All" },
   ],
 };
+
+// The earlier design of each department, kept for comparison.
+for (const [name, { list, editor }] of Object.entries(departments)) {
+  if (name === "Designing") continue;
+  const { component } = ROUTE_CONFIG[name].find((r) => r.path === editor);
+  ROUTE_CONFIG[name].push(
+    { path: list + "_old", component: OldDashboard, key: "Dashboard" },
+    { path: editor + "_old", component, key: "Dashboard" },
+  );
+}

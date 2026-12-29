@@ -27,7 +27,7 @@ const actions = {
 };
 
 // The artwork as large as the space allows. Zoom opens the full viewer.
-function Preview({ file, onZoom }) {
+export function Preview({ file, onZoom, missing }) {
   const loaded = useProtectedFile(file.src);
   const [broken, setBroken] = useState("");
   if (!loaded) return <LinearProgress aria-label="Loading artwork" />;
@@ -35,8 +35,9 @@ function Preview({ file, onZoom }) {
     return (
       <p>
         <b>The file is not in the artwork folder.</b>
-        Upload the artwork here, or copy it to the folder with this name:{" "}
-        {file.name}
+        {missing ||
+          "Upload the artwork here, or copy it to the folder with this name: " +
+            file.name}
       </p>
     );
   if (loaded.error)

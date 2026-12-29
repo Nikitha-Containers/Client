@@ -7,26 +7,52 @@ import socket from "../../../server/socket";
 const empty = {
   rows: [],
   total: 0,
-  counts: { all: 0, pending: 0, completed: 0 },
+  counts: { all: 0, late: 0, new: 0, pending: 0, completed: 0 },
 };
 const resolve = (action, prev) =>
   typeof action === "function" ? action(prev) : action;
 
-export default function useDepartmentPage(editor) {
+const recall = (key) => {
+  try {
+    return key && sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+// options: first (the view to open), views, sortOf(view) for the usual order.
+export default function useDepartmentPage(editor, options = {}) {
+  const { first: firstView = "all", views, sortOf } = options;
+  const saved = views && "view:" + editor;
   const navigate = useNavigate();
   const [page, setPage] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [selected, select] = useState("all");
+  // Going back from an order opens the same view again.
+  const [selected, select] = useState(() => {
+    const old = recall(saved);
+    return views?.includes(old) ? old : firstView;
+  });
+  useEffect(() => {
+    if (!saved) return;
+    try {
+      sessionStorage.setItem(saved, selected);
+    } catch {
+      /* Only a convenience. */
+    }
+  }, [saved, selected]);
   const [pagination, setPagination] = useState({ pageSize: 25, pageIndex: 0 });
   const [globalFilter, setGlobal] = useState("");
+  const [extra, setExtra] = useState("");
   const [columnFilters, setColumns] = useState([]);
   const [sorting, setSorting] = useState([]);
   const [refresh, bump] = useState(0);
   const manual = useRef(false);
   const openingRequest = useRef(null);
   const latest = useRef(0);
+  const usual = sorting[0] ||
+    sortOf?.(selected) || { id: "saleorder_no", desc: true };
   const first = () =>
     setPagination((p) => (p.pageIndex ? { ...p, pageIndex: 0 } : p));
   const change = (set) => (action) => {
@@ -59,8 +85,9 @@ export default function useDepartmentPage(editor) {
         q,
         status: selected,
         filters: JSON.stringify(filters),
-        sort: sorting[0]?.id || "saleorder_no",
-        direction: sorting[0] && !sorting[0].desc ? "asc" : "desc",
+        sort: usual.id,
+        direction: usual.desc ? "desc" : "asc",
+        ...(extra && { extra }),
       };
       if (manual.current) {
         params.refresh = 1;
@@ -89,7 +116,7 @@ export default function useDepartmentPage(editor) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [pagination, filterKey, selected, sorting, refresh]);
+  }, [pagination, filterKey, selected, extra, sorting, refresh]);
   useEffect(() => {
     let timer;
     function queue() {
@@ -99,15 +126,14 @@ export default function useDepartmentPage(editor) {
           bump((x) => x + 1);
         }, 300);
     }
-    const names = ["design:updated", "connect"];
-    if (editor === "/edit_design") names.push("so:updated");
+    const names = ["design:updated", "so:updated", "connect"];
     names.forEach((name) => socket.on(name, queue));
     return () => {
       names.forEach((name) => socket.off(name, queue));
       clearTimeout(timer);
       openingRequest.current?.abort();
     };
-  }, [editor]);
+  }, []);
   async function onOpen(row) {
     if (openingRequest.current || loading) return;
     const controller = new AbortController();
@@ -134,9 +160,15 @@ export default function useDepartmentPage(editor) {
     }
   }
   return {
+    sorted: usual,
     page,
     selected,
-    onSelect: change(select),
+    extra,
+    onExtra: change(setExtra),
+    onSelect: (view) => {
+      setExtra("");
+      change(select)(view);
+    },
     reload,
     error,
     loading: loading || opening,

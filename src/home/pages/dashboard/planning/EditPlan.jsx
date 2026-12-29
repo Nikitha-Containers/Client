@@ -1,7 +1,14 @@
 import TextField from "@mui/material/TextField";
 import WorkflowNotice from "../WorkflowNotice";
 import useWorkflow from "../useWorkflow";
-import { ArtworkButton, ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
+import { componentNames } from "../components";
+import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
+import {
+  ArtworkButton,
+  ArtworkNotice,
+  useArtwork,
+  useDrawing,
+} from "../Artwork";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button, Select, MenuItem } from "@mui/material";
@@ -23,15 +30,6 @@ import {
 } from "./ComponentRow";
 import { PendingDialog } from "./PlanningDialogs";
 import { usePlanningData } from "../../../../API/usePlanningData";
-
-const COMPONENT_NAMES = [
-  "Lid",
-  "Body",
-  "Bottom",
-  "Lid & Body",
-  "Lid & Body & Bottom",
-  "Body & Bottom",
-];
 
 const PENDING_REASONS = [
   "Material Not Available",
@@ -139,7 +137,9 @@ const generateBookings = (planningSection) => {
 
 function EditPlan() {
   const navigate = useNavigate();
-  const { design } = useLocation()?.state || {};
+  const { state, pathname } = useLocation();
+  const { design } = state || {};
+  const old = pathname.endsWith("_old"); // The earlier design.
   const flow = useWorkflow(design, "planning");
   const machineConfig = useMachineConfig();
   const capacity = usePlanningData(
@@ -212,7 +212,7 @@ function EditPlan() {
   const initialComponentsState = useMemo(
     () =>
       Object.fromEntries(
-        COMPONENT_NAMES.map((n) => [
+        componentNames.map((n) => [
           n,
           {
             length: "",
@@ -360,6 +360,9 @@ function EditPlan() {
 
       if (
         status === "FINAL" &&
+        Object.values(design.components || {}).some(
+          (c) => !(c.coating?.none && c.printingColor?.none && c.varnish?.none),
+        ) &&
         !coatingBk.length &&
         !printingBk.length &&
         !varnishBk.length
@@ -494,32 +497,40 @@ function EditPlan() {
 
   if (!design) return null;
 
+  const calendar = sessionStorage
+    .getItem("sidemenus")
+    ?.split(",")
+    .includes("Machine Calendar") && (
+    <Button
+      startIcon={<CalendarMonthOutlinedIcon />}
+      onClick={() => navigate("/machine_calendar")}
+    >
+      Machine calendar
+    </Button>
+  );
+
   return (
-    <div className="np-editor">
+    <div className={old ? "np-editor" : "ss-page d7 d7-form np-form"}>
       <div>
-        <header className="np-header">
-          <Link
-            to="/planning_dashboard"
-            aria-label="Back to planning dashboard"
-          >
-            <ArrowBack fontSize="small" />
-          </Link>
-          <h1>Production planning</h1>
-          <div>
-            <ArtworkButton artwork={artwork} />
-            {sessionStorage
-              .getItem("sidemenus")
-              ?.split(",")
-              .includes("Machine Calendar") && (
-              <Button
-                startIcon={<CalendarMonthOutlinedIcon />}
-                onClick={() => navigate("/machine_calendar")}
-              >
-                Machine calendar
-              </Button>
-            )}
-          </div>
-        </header>
+        {old ? (
+          <header className="np-header">
+            <Link
+              to="/planning_dashboard_old"
+              aria-label="Back to planning dashboard"
+            >
+              <ArrowBack fontSize="small" />
+            </Link>
+            <h1>Production planning</h1>
+            <div>
+              <ArtworkButton artwork={artwork} />
+              {calendar}
+            </div>
+          </header>
+        ) : (
+          <OrderHead title="Production planning" home="/planning_dashboard">
+            {calendar}
+          </OrderHead>
+        )}
         <WorkflowNotice flow={flow} />
         <ArtworkNotice artwork={artwork} />
         {capacity.error && (
@@ -531,18 +542,26 @@ function EditPlan() {
         {capacity.loading && (
           <div role="status">Checking machine availability…</div>
         )}
-        <dl className="np-order">
-          {FORM_FIELDS.map(({ label, key, type }) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd>
-                {type === "date"
-                  ? formData[key]?.split("-").reverse().join("-") || "–"
-                  : formData[key] || "–"}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {old ? (
+          <dl className="np-order">
+            {FORM_FIELDS.map(({ label, key, type }) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>
+                  {type === "date"
+                    ? formData[key]?.split("-").reverse().join("-") || "–"
+                    : formData[key] || "–"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <OrderTop
+            order={design}
+            status={design.planning_status}
+            artwork={artwork}
+          />
+        )}
         <nav className="np-jump" aria-label="Jump to process">
           {["coating", "printing", "varnish"].map((key, i) => (
             <button
@@ -617,25 +636,38 @@ function EditPlan() {
         />
       </div>
 
-      <footer>
-        <Button color="inherit" onClick={() => navigate("/planning_dashboard")}>
-          Cancel
-        </Button>
-        <Button
-          variant="outlined"
-          disabled={flow.disabled}
-          onClick={() => setOpenPending(true)}
-        >
-          Pending
-        </Button>
-        <Button
-          variant="contained"
-          disabled={flow.disabled || unavailable}
-          onClick={() => handleSubmit("FINAL")}
-        >
-          {flow.busy ? "Saving…" : "Submit"}
-        </Button>
-      </footer>
+      {old ? (
+        <footer>
+          <Button
+            color="inherit"
+            onClick={() => navigate("/planning_dashboard")}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={flow.disabled}
+            onClick={() => setOpenPending(true)}
+          >
+            Pending
+          </Button>
+          <Button
+            variant="contained"
+            disabled={flow.disabled || unavailable}
+            onClick={() => handleSubmit("FINAL")}
+          >
+            {flow.busy ? "Saving…" : "Submit"}
+          </Button>
+        </footer>
+      ) : (
+        <OrderFoot
+          flow={flow}
+          disabled={unavailable}
+          onCancel={() => navigate("/planning_dashboard")}
+          onPending={() => setOpenPending(true)}
+          onSubmit={() => handleSubmit("FINAL")}
+        />
+      )}
     </div>
   );
 }

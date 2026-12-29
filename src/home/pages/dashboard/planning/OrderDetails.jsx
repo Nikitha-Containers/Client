@@ -19,6 +19,7 @@ import server from "../../../../server/server";
 import FileViewer from "../../../components/FileViewer";
 import { ArtworkInfo, artworkFiles, drawingFile } from "../Artwork";
 import ArtworkManager from "./ArtworkManager";
+import { named } from "../processes";
 import "./soSync.css";
 import "./orderDetails.css";
 
@@ -79,15 +80,18 @@ function duration(seconds) {
   return m ? m + " min" : "Under 1 min";
 }
 // Saved as { Gold: 2, Other: { name: "Matt", count: 1 } }
-const colours = (spec) =>
-  Object.entries(spec || {})
-    .map(([name, v]) =>
-      v && typeof v === "object"
-        ? v.name && v.name + (v.count > 1 ? " x " + v.count : "")
-        : Number(v) > 0 && name + (Number(v) > 1 ? " x " + v : ""),
-    )
-    .filter(Boolean)
-    .join(", ");
+const colours = (kind, group, c) =>
+  c[kind]?.none
+    ? "Not needed"
+    : Object.entries(c[kind]?.[group] || {})
+        .map(([name, v]) =>
+          v && typeof v === "object"
+            ? v.name && v.name + (v.count > 1 ? " x " + v.count : "")
+            : Number(v) > 0 &&
+              named(name, c) + (Number(v) > 1 ? " x " + v : ""),
+        )
+        .filter(Boolean)
+        .join(", ");
 
 const decisions = {
   KEEP: "Kept the design quantity",
@@ -194,7 +198,11 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
     plan = work.planning || {};
   const closed = r.summary.closed;
   const person = (id) =>
-    blank(id) ? NONE : (data.people?.[id] || t.events.find((e) => e.employee === id)?.name || id);
+    blank(id)
+      ? NONE
+      : data.people?.[id] ||
+        t.events.find((e) => e.employee === id)?.name ||
+        id;
   const parts = Object.entries(d.components || {}).filter(
     ([, c]) => c && typeof c === "object" && c.selected !== false,
   );
@@ -339,7 +347,9 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
       : x.current
         ? t.state
         : x.status === 2
-          ? "Completed"
+          ? x.skipped
+            ? "Not needed"
+            : "Completed"
           : x.status === 1
             ? "Pending"
             : "Waiting",
@@ -496,11 +506,11 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
             ]}
             rows={parts.map(([name, c]) => [
               name,
-              colours(c.coating?.insideColor),
-              colours(c.coating?.outsideColor),
-              colours(c.printingColor?.normalColor),
-              colours(c.printingColor?.splColor),
-              colours(c.varnish?.varnish),
+              colours("coating", "insideColor", c),
+              colours("coating", "outsideColor", c),
+              colours("printingColor", "normalColor", c),
+              colours("printingColor", "splColor", c),
+              colours("varnish", "varnish", c),
               c.filmAvailable === "Yes"
                 ? "Available"
                 : c.filmAvailable === "No"
@@ -583,15 +593,15 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
         />
         <Fold label="activity log">
           <Records
-          heads={["Time", "Department", "Activity", "By", "Reason"]}
-          rows={t.events.map((e) => [
-            when(e.at),
-            e.stage,
-            e.action || (e.status === 1 ? "Moved to pending" : "Completed"),
-            e.name || e.employee,
-            e.reason,
-          ])}
-          empty="No activity yet."
+            heads={["Time", "Department", "Activity", "By", "Reason"]}
+            rows={t.events.map((e) => [
+              when(e.at),
+              e.stage,
+              e.action || (e.status === 1 ? "Moved to pending" : "Completed"),
+              e.name || e.employee,
+              e.reason,
+            ])}
+            empty="No activity yet."
           />
         </Fold>
       </>
@@ -650,7 +660,9 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
             "Artwork",
             art.current
               ? art.current.name +
-                (art.current.source === "UPLOAD" ? " (uploaded by Planning)" : "")
+                (art.current.source === "UPLOAD"
+                  ? " (uploaded by Planning)"
+                  : "")
               : "No artwork",
           ],
         ]}
@@ -729,35 +741,37 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
     [
       [
         "Sheet size",
-        each((c) =>
-          !blank(c.length) && [c.length, c.breadth, c.thickness].join(" x "),
+        each(
+          (c) =>
+            !blank(c.length) && [c.length, c.breadth, c.thickness].join(" x "),
         ),
       ],
       ["Ups", each((c) => text(c.ups) !== NONE && String(c.ups))],
       ["Sheets needed", each((c) => !blank(c.sheets) && num(c.sheets))],
     ],
     [
-      ["Outside coating", each((c) => colours(c.coating?.outsideColor))],
-      ["Inside coating", each((c) => colours(c.coating?.insideColor))],
+      ["Outside coating", each((c) => colours("coating", "outsideColor", c))],
+      ["Inside coating", each((c) => colours("coating", "insideColor", c))],
       [
         "Colours",
         each((c) =>
           [
-            colours(c.printingColor?.normalColor),
-            colours(c.printingColor?.splColor),
+            ...new Set([
+              colours("printingColor", "normalColor", c),
+              colours("printingColor", "splColor", c),
+            ]),
           ]
             .filter(Boolean)
             .join(", "),
         ),
       ],
-      ["Varnish", each((c) => colours(c.varnish?.varnish))],
+      ["Varnish", each((c) => colours("varnish", "varnish", c))],
     ],
     [
       [
         "Film",
         each(
-          (c) =>
-            ({ Yes: "Available", No: "Not available" })[c.filmAvailable],
+          (c) => ({ Yes: "Available", No: "Not available" })[c.filmAvailable],
         ),
       ],
       ["Film plate no.", each((c) => c.filmPlateNo)],
@@ -765,9 +779,7 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
     [
       [
         "Sheets available",
-        join(
-          sheets.map((x) => x.have != null && x.name + " " + num(x.have)),
-        ),
+        join(sheets.map((x) => x.have != null && x.name + " " + num(x.have))),
       ],
       ["Coating", machine("coating")],
       ["Printing", machine("printing")],
@@ -970,7 +982,9 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
         <div className={"od-stage" + (solid ? " od-flat" : "")}>
           <p>
             <b>{closed ? "Cancelled" : t.active || "Dispatched"}</b>
-            {!closed && t.active && ", " + t.state.toLowerCase().replace("sap", "SAP")}
+            {!closed &&
+              t.active &&
+              ", " + t.state.toLowerCase().replace("sap", "SAP")}
           </p>
           <p className="ss-muted">
             {done} of {t.rows.length} departments completed
@@ -1036,7 +1050,13 @@ function Line({ data, line: r, choose, show, solid, onFail }) {
   );
 }
 
-export default function OrderDetails({ number, selected, back, show, refresh }) {
+export default function OrderDetails({
+  number,
+  selected,
+  back,
+  show,
+  refresh,
+}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -1143,7 +1163,14 @@ export default function OrderDetails({ number, selected, back, show, refresh }) 
             <section className="ss-panel od-section">
               <h2>All lines in this order</h2>
               <Records
-                heads={["Line", "Item", "Quantity", "Due", "Department", "Status"]}
+                heads={[
+                  "Line",
+                  "Item",
+                  "Quantity",
+                  "Due",
+                  "Department",
+                  "Status",
+                ]}
                 rows={data.lines.map((x) => [
                   x.unique_id === line.unique_id ? (
                     <b>{x.item_line_no} (shown)</b>

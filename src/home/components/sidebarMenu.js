@@ -19,7 +19,14 @@ export const SIDEBAR_MENU = {
       path: "/designing_dashboard",
       icon: DashboardCustomizeRoundedIcon,
       key: "Dashboard",
-      matchRoutes: ["/designing_dashboard", "/edit_design"],
+      matchRoutes: [
+        "/designing_dashboard",
+        "/edit_design",
+        "/designing_dashboard_cards",
+        "/edit_design_cards",
+        "/designing_dashboard_old",
+        "/edit_design_old",
+      ],
     },
     {
       label: "Sync With SO",

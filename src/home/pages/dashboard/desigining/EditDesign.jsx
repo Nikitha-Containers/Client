@@ -1,29 +1,87 @@
-import useWorkflow from "../useWorkflow";
-import { useDrawing } from "../Artwork";
-import OrderEditor from "../OrderEditor";
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import Box from "@mui/material/Box";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
-  MenuItem,
-  Grid,
-  Typography,
-  TextField,
-  Select,
+  Alert,
+  Button,
   Checkbox,
   Dialog,
-  DialogTitle,
-  IconButton,
-  DialogContent,
   DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
 } from "@mui/material";
-import Button from "@mui/material/Button";
-import SvgIcon from "@mui/material/SvgIcon";
-import { styled } from "@mui/material/styles";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import "../../../pages/pagestyle.scss";
 import { toast } from "react-toastify";
-import CloseIcon from "@mui/icons-material/Close";
+import server from "../../../../server/server";
+import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
+import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
+import { shortDate } from "../Due";
+import { parts } from "../components";
+import OrderTop, { OrderHead } from "../OrderTop";
+import useWorkflow from "../useWorkflow";
+import WorkflowNotice from "../WorkflowNotice";
+
+const home = "/designing_dashboard";
+const fields = [
+  ["length", "Length"],
+  ["breadth", "Breadth"],
+  ["thickness", "Thickness"],
+  ["ups", "Ups"],
+];
+const files = ".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.pdf";
+const isFile = /\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$/i;
+const reasons = [
+  "Waiting for artwork from Planning",
+  "Sheets Not Available",
+  "SO Correction",
+];
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+const clean = (v) =>
+  String(v ?? "")
+    .replace(/\s*mm\s*$/i, "")
+    .trim();
+const has = (v) => Number(v) > 0;
+
+// Sheets follow quantity and ups until someone types another number.
+const needed = (part, quantity) =>
+  has(part.ups) && has(quantity)
+    ? Math.ceil(Number(quantity) / Number(part.ups))
+    : "";
+const sheetsOf = (part, quantity) => part.sheets ?? needed(part, quantity);
+
+function initial(design, order, quantity) {
+  const chosen = {};
+  for (const [name, c] of Object.entries(design?.components || {})) {
+    if (!parts[name] || c?.selected === false) continue;
+    const part = {
+      length: clean(c.length),
+      breadth: clean(c.breadth),
+      thickness: clean(c.thickness || order.thickness),
+      ups: clean(c.ups),
+      file: c.file || null,
+      fresh: null,
+    };
+    const sheets = clean(c.sheets);
+    part.sheets =
+      !sheets || Number(sheets) === needed(part, quantity) ? null : sheets;
+    chosen[name] = part;
+  }
+  return chosen;
+}
+
+function problems(name, part, quantity) {
+  const found = {};
+  for (const [field, label] of fields)
+    if (!has(part[field]))
+      found[field] = part[field]
+        ? label + " must be above 0"
+        : "Enter " + label.toLowerCase();
+  if (!has(sheetsOf(part, quantity))) found.sheets = "Enter sheets";
+  if (!part.file && !part.fresh) found.file = "Upload the source file";
+  return found;
+}
+
+const idOf = (name) => "part-" + name.replace(/\W+/g, "-");
 
 const headers = [
   "Select",
@@ -36,644 +94,579 @@ const headers = [
   "Source file",
 ];
 
-const VisuallyHiddenInput = styled("input")({
-  clip: "rect(0 0 0 0)",
-  clipPath: "inset(50%)",
-  height: 1,
-  overflow: "hidden",
-  position: "absolute",
-  bottom: 0,
-  left: 0,
-  whiteSpace: "nowrap",
-  width: 1,
-});
-
-// Component Row Start Here
-const ComponentRow = ({
-  component,
+function Row({
   name,
-  onDataChange,
-  onFileUpload,
-  onViewFile,
-  totalQty,
-  isSubmitted,
-  resetSubmitState,
-}) => {
-  const originalSheets =
-    component.ups && totalQty
-      ? Math.ceil(Number(totalQty) / Number(component.ups))
-      : "";
-
-  const lengthRef = useRef(null);
-
-  const isFieldError = (value) =>
-    component.selected && isSubmitted && (value === "" || value === null);
-
-  const isFileError =
-    component.selected && isSubmitted && !component.file && !component.fileObj;
-
-  return (
-    <div className="ne-grid ne-row" role="group" aria-label={name}>
-      <div className="ne-cell" data-label={headers[0]}>
-        <div className="ne-checkbox">
-          <Checkbox
-            checked={component?.selected}
-            onChange={(e) => {
-              onDataChange(name, "selected", e.target.checked);
-              resetSubmitState();
-              if (e.target.checked) {
-                setTimeout(() => {
-                  lengthRef.current?.focus();
-                }, 300);
-              }
-            }}
-            inputProps={{ "aria-label": "Select " + name }}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[1]}>
-        <div className="ne-text">{name}</div>
-      </div>
-      <div className="ne-cell" data-label={headers[2]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Length" }}
-            inputRef={lengthRef}
-            size="small"
-            type="number"
-            value={component?.length}
-            onChange={(e) => onDataChange(name, "length", e.target.value)}
-            disabled={!component.selected}
-            error={isFieldError(component?.length)}
-            helperText={isFieldError(component?.length) ? "Required" : ""}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[3]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Breadth" }}
-            size="small"
-            type="number"
-            value={component?.breadth}
-            onChange={(e) => onDataChange(name, "breadth", e.target.value)}
-            disabled={!component.selected}
-            error={isFieldError(component?.breadth)}
-            helperText={isFieldError(component?.breadth) ? "Required" : ""}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[4]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Thickness" }}
-            size="small"
-            type="text"
-            value={component.thickness}
-            onChange={(e) => onDataChange(name, "thickness", e.target.value)}
-            disabled={!component.selected}
-            error={isFieldError(component.thickness)}
-            helperText={isFieldError(component.thickness) ? "Required" : ""}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[5]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Ups" }}
-            size="small"
-            type="number"
-            value={component.ups}
-            onChange={(e) => onDataChange(name, "ups", e.target.value)}
-            disabled={!component.selected}
-            error={isFieldError(component.ups)}
-            helperText={isFieldError(component.ups) ? "Required" : ""}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[6]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Sheets" }}
-            size="small"
-            type="number"
-            label={originalSheets}
-            value={component?.sheets}
-            onChange={(e) => onDataChange(name, "sheets", e.target.value)}
-            disabled={!component.selected}
-            error={isFieldError(component.sheets)}
-            helperText={isFieldError(component.sheets) ? "Required" : ""}
-            InputLabelProps={{ shrink: true }}
-            sx={{
-              "& .MuiInputLabel-root": {
-                color: "green",
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "green",
-              },
-            }}
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[7]}>
-        <FileUpload
-          onFileUpload={onFileUpload}
-          onViewFile={onViewFile}
-          componentName={name}
-          file={component.fileObj || component.file}
-          disabled={!component.selected}
-          error={isFileError}
-        />
-      </div>
-    </div>
-  );
-};
-
-// Component Row End Here
-
-// File Upload Component
-const FileUpload = ({
-  onFileUpload,
-  onViewFile,
-  componentName,
-  file,
-  disabled,
-  error,
-}) => (
-  <Box
-    className="ne-upload"
-    sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}
-  >
-    <Button
-      component="label"
-      variant="outlined"
-      color={error ? "error" : "inherit"}
-      disabled={disabled}
-      startIcon={
-        <SvgIcon>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
-            />
-          </svg>
-        </SvgIcon>
-      }
-    >
-      {file ? "Change" : "Upload"}
-      <VisuallyHiddenInput
-        type="file"
-        accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.pdf"
-        onChange={(e) => onFileUpload(componentName, e.target.files[0])}
+  part,
+  holder,
+  quantity,
+  errors,
+  locked,
+  toggle,
+  change,
+  view,
+}) {
+  const input = useRef(null);
+  const [drop, setDrop] = useState(false);
+  const on = Boolean(part);
+  const id = idOf(name);
+  const need = on ? needed(part, quantity) : "";
+  const sheets = on ? sheetsOf(part, quantity) : "";
+  const short = has(need) && has(sheets) ? need - Number(sheets) : 0;
+  const file = part?.fresh || part?.file;
+  const off = locked || !on;
+  function pick(f) {
+    if (!f || off) return;
+    if (!isFile.test(f.name) || f.size > 20 * 1024 * 1024 || !f.size)
+      return toast.error("Select an image or PDF up to 20 MB.");
+    change({ fresh: f });
+  }
+  const box = (field, label, whole, extra) => (
+    <td key={field} className={"d7-" + field} data-label={label}>
+      <input
+        id={id + "-" + field}
+        aria-label={name + " " + label}
+        aria-invalid={Boolean(errors[field])}
+        aria-describedby={errors[field] ? id + field + "-error" : undefined}
+        disabled={off}
+        inputMode={whole ? "numeric" : "decimal"}
+        autoComplete="off"
+        value={part?.[field] ?? ""}
+        onChange={(e) => {
+          const v = e.target.value.trim();
+          if (v === "" || (whole ? /^\d{1,9}$/ : /^\d{0,6}\.?\d{0,4}$/).test(v))
+            change({ [field]: v });
+        }}
+        {...extra}
       />
-    </Button>
-
-    {file && (
-      <button
-        className="ne-view"
-        onClick={() => onViewFile(componentName)}
-        style={{ cursor: "pointer" }}
-      >
-        <VisibilityIcon /> View
-      </button>
-    )}
-    {error && (
-      <Typography sx={{ color: "#d32f2f", fontSize: "12px" }}>
-        File required *
-      </Typography>
-    )}
-  </Box>
-);
-
-// Main Component Started Here
-
-function EditDesign() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { salesOrder, design } = location.state || {};
-  const flow = useWorkflow(design, "design");
-
-  const initialComp = {
-    unique_id: salesOrder?.unique_id || "",
-    saleorder_no: salesOrder?.saleorder_no || "",
-    item_line_no: salesOrder?.item_line_no ?? "",
-    posting_date: salesOrder?.posting_date
-      ? new Date(salesOrder?.posting_date).toISOString().split("T")[0]
-      : "",
-    item_quantity: flow.quantity ?? salesOrder?.item_quantity ?? "",
-    art_work: design?.art_work || salesOrder?.art_work || "NA",
-    item_description:
-      design?.item_description || salesOrder?.item_description || "",
-    customer_name: design?.customer_name || salesOrder?.customer_name || "",
-    due_date: design?.due_date || salesOrder?.due_date || "",
-    sales_employee: design?.sales_employee || salesOrder?.sales_employee || "",
-    telephone: design?.telephone || salesOrder?.telephone || "",
-  };
-
-  const formData = initialComp;
-
-  const createComponent = () => ({
-    selected: false,
-    length: "",
-    breadth: "",
-    thickness: salesOrder?.thickness || "",
-    ups: "",
-    sheets: "",
-    file: null,
-  });
-
-  const initialComponentsState = useMemo(
-    () => ({
-      Lid: createComponent(),
-      Body: createComponent(),
-      Bottom: createComponent(),
-      "Lid & Body": createComponent(),
-      "Body & Bottom": createComponent(),
-      "Lid & Body & Bottom": createComponent(),
-    }),
-    [salesOrder?.thickness],
+      {errors[field] && (
+        <small className="d7-bad" id={id + field + "-error"}>
+          {errors[field]}
+        </small>
+      )}
+      {field === "sheets" && !errors.sheets && has(need) && (
+        <small className={short > 0 ? "d7-short" : ""}>
+          {short > 0
+            ? fmt(short) + " short of " + fmt(need)
+            : "Needed: " + fmt(need)}
+        </small>
+      )}
+    </td>
   );
-
-  // Pending Dialog
-  const [openPending, setOpenPending] = useState(false);
-  const [pendingData, setPendingData] = useState({
-    reason: "",
-    otherReason: "",
-  });
-
-  // Common Pending Reasons
-  const pendingReasons = [
-    "Artwork Change",
-    "Sheets Not Available",
-    "SO Correction",
-  ];
-
-  const drawing = useDrawing(salesOrder);
-  const [components, setComponents] = useState(initialComponentsState);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (!design?.components) return;
-
-    const updatedComponents = { ...initialComponentsState };
-
-    Object.entries(design?.components).forEach(([name, comp]) => {
-      if (updatedComponents[name]) {
-        updatedComponents[name] = {
-          ...updatedComponents[name],
-          selected: comp?.selected ?? true,
-          length: comp?.length || "",
-          breadth: comp?.breadth || "",
-          thickness: comp?.thickness || salesOrder?.thickness || "",
-          ups: comp?.ups || "",
-          sheets: comp?.sheets || "",
-          file: comp?.file || null,
-          fileObj: null,
-        };
-      }
-    });
-
-    setComponents(updatedComponents);
-  }, [design, salesOrder, initialComponentsState]);
-
-  useEffect(() => {
-    const reason = design?.design_pending_details?.pending_reason;
-    if (!reason) return;
-
-    setPendingData({
-      reason: pendingReasons?.includes(reason) ? reason : "Others",
-      otherReason: pendingReasons?.includes(reason) ? "" : reason,
-    });
-  }, [design]);
-
-  const handleComponentChange = (componentName, field, value) => {
-    setComponents((prev) => ({
-      ...prev,
-      [componentName]: {
-        ...prev[componentName],
-        [field]: value,
-      },
-    }));
-  };
-
-  const handleFileUpload = (componentName, file) => {
-    if (!file) return;
-    if (
-      !/\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$/i.test(file.name) ||
-      file.size > 20 * 1024 * 1024
-    ) {
-      toast.error("Select an image or PDF up to 20 MB.");
-      return;
-    }
-
-    setComponents((prev) => ({
-      ...prev,
-      [componentName]: {
-        ...prev[componentName],
-        fileObj: file,
-      },
-    }));
-  };
-
-  const handleViewFile = (componentName) => {
-    const component = components[componentName];
-    drawing.view(component?.fileObj || component?.file, componentName);
-  };
-
-  const handleSubmit = async (type) => {
-    if (type === "FINAL") {
-      setIsSubmitted(true);
-    } else {
-      setIsSubmitted(false);
-    }
-
-    const design_status = type === "PENDING" ? 1 : 2;
-    const formDataToSend = new FormData();
-    const fullComponents = {};
-
-    if (type === "FINAL") {
-      for (const [name, data] of Object.entries(components)) {
-        if (data.selected) {
-          if (
-            !data.length ||
-            !data.breadth ||
-            !data.thickness ||
-            !data.ups ||
-            !data.sheets ||
-            (!data.file && !data.fileObj)
-          ) {
-            toast.error(
-              `Please complete all fields and upload file for ${name}`,
-            );
-            return;
-          }
-        }
-      }
-    }
-
-    Object.entries(components).forEach(([name, data]) => {
-      if (data.selected) {
-        fullComponents[name] = {
-          selected: data?.selected,
-          length: data?.length,
-          breadth: data?.breadth,
-          thickness: data?.thickness,
-          ups: data?.ups,
-          sheets: data?.sheets,
-          file: data?.fileObj instanceof File ? undefined : data?.file,
-        };
-        if (data?.fileObj instanceof File) {
-          formDataToSend.append(name, data?.fileObj);
-        } else if (data.file && typeof data?.file === "string") {
-          fullComponents[name].file = data?.file;
-        }
-      }
-    });
-
-    if (type === "FINAL" && Object.keys(fullComponents).length === 0) {
-      toast.info("Please select a component");
-      return;
-    }
-
-    formDataToSend.append("unique_id", salesOrder?.unique_id);
-    formDataToSend.append("saleorder_no", formData?.saleorder_no);
-    formDataToSend.append("item_line_no", salesOrder?.item_line_no);
-    formDataToSend.append("posting_date", formData?.posting_date);
-    formDataToSend.append("item_quantity", formData?.item_quantity);
-    formDataToSend.append("sales_employee", formData?.sales_employee);
-    formDataToSend.append("telephone", formData?.telephone);
-
-    formDataToSend.append("components", JSON.stringify(fullComponents));
-    formDataToSend.append(
-      "art_work",
-      formData?.art_work || salesOrder?.art_work || "NA",
-    );
-    formDataToSend.append(
-      "item_description",
-      formData?.item_description || salesOrder?.item_description || "",
-    );
-    formDataToSend.append(
-      "customer_name",
-      formData?.customer_name || salesOrder?.customer_name || "",
-    );
-    formDataToSend.append(
-      "due_date",
-      formData?.due_date || salesOrder?.due_date || "",
-    );
-    formDataToSend.append("design_status", design_status);
-    formDataToSend.append("file_name", salesOrder?.file_name || "");
-    formDataToSend.append("file_ext", salesOrder?.file_ext || "");
-    formDataToSend.append("thickness", salesOrder?.thickness || "");
-
-    formDataToSend.append(
-      "design_pending_details",
-      JSON.stringify({
-        pending_reason:
-          type === "PENDING"
-            ? pendingData.reason === "Others"
-              ? pendingData.otherReason
-              : pendingData.reason
-            : design?.design_pending_details?.pending_reason || "",
-      }),
-    );
-
-    try {
-      if (!(await flow.save(formDataToSend))) return;
-
-      if (type === "PENDING") {
-        toast.error("Design moved to Pending");
-      } else {
-        toast.success("Design saved successfully");
-      }
-
-      navigate("/designing_dashboard");
-    } catch (error) {
-      const errorMessage = error.response?.data?.error || error.message;
-      toast.error(errorMessage);
-    }
-  };
-
-  const resetSubmitState = () => {
-    setIsSubmitted(false);
-  };
-
-  const handleCancel = () => {
-    navigate("/designing_dashboard");
-  };
-
   return (
-    <Box>
-      <Box>
-        <OrderEditor
-          flow={flow}
-          stage="design"
-          order={formData}
-          headers={headers}
-          unique_id={salesOrder?.unique_id}
-          onCancel={handleCancel}
-          onPending={() => setOpenPending(true)}
-          onSubmit={() => handleSubmit("FINAL")}
+    <tr
+      className={(on ? "on" : "") + (drop ? " over" : "")}
+      onDragOver={(e) => {
+        if (off) return;
+        e.preventDefault();
+        setDrop(true);
+      }}
+      onDragLeave={(e) =>
+        !e.currentTarget.contains(e.relatedTarget) && setDrop(false)
+      }
+      onDrop={(e) => {
+        e.preventDefault();
+        setDrop(false);
+        pick(e.dataTransfer.files[0]);
+      }}
+    >
+      <td className="d7-check">
+        <Checkbox
+          checked={on}
+          disabled={locked || Boolean(holder)}
+          onChange={toggle}
+          inputProps={{ "aria-label": "Select " + name }}
+        />
+      </td>
+      <th scope="row">
+        <label
+          onClick={() => !locked && !holder && toggle()}
+          className={locked || holder ? "" : "d7-pick"}
         >
-          {Object.entries(components).map(([key, component]) => (
-            <ComponentRow
-              key={key}
-              component={component}
-              name={key}
-              onDataChange={handleComponentChange}
-              onFileUpload={handleFileUpload}
-              onViewFile={handleViewFile}
-              totalQty={formData?.item_quantity}
-              isSubmitted={isSubmitted}
-              resetSubmitState={resetSubmitState}
-            />
-          ))}
-        </OrderEditor>
-
-        {drawing.viewer}
-      </Box>
-
-      {/* Pending Dialouge */}
-      <Dialog
-        className="ne-dialog"
-        open={openPending}
-        onClose={() => setOpenPending(false)}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{ sx: { borderRadius: "10px" } }}
-      >
-        <DialogTitle
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
+          {name}
+        </label>
+        {holder && <small>Covered by {holder}</small>}
+      </th>
+      {fields.map(([field, label]) => box(field, label, field === "ups"))}
+      {box("sheets", "Sheets", true, {
+        value: sheets,
+        onBlur: () => part?.sheets === "" && change({ sheets: null }),
+      })}
+      <td className="d7-file" data-label="Source file">
+        <div>
+          {!locked && (
+            <Button
+              id={id + "-file"}
+              variant="outlined"
+              color={errors.file ? "error" : "primary"}
+              disabled={off}
+              aria-label={(file ? "Change" : "Upload") + " file for " + name}
+              onClick={() => input.current.click()}
+            >
+              {file ? "Change" : "Upload"}
+            </Button>
+          )}
+          {file && (
+            <button
+              type="button"
+              className="ss-link"
+              aria-label={"View file of " + name}
+              onClick={() => view(file, name)}
+            >
+              View
+            </button>
+          )}
+        </div>
+        {errors.file ? (
+          <small className="d7-bad">{errors.file}</small>
+        ) : (
+          part?.fresh && <small>{part.fresh.name}</small>
+        )}
+        <input
+          ref={input}
+          type="file"
+          hidden
+          accept={files}
+          aria-label={name + " source file"}
+          onChange={(e) => {
+            pick(e.target.files[0]);
+            e.target.value = "";
           }}
-        >
-          <Typography variant="h6" fontWeight="bold" color="text.primary">
-            Pending
-          </Typography>
-
-          <IconButton
-            aria-label="Close"
-            onClick={() => setOpenPending(false)}
-            sx={{ color: "#3b3b3b" }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-
-        <DialogContent dividers>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 5 }}>
-              <Typography>Reason for Pending</Typography>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 7 }}>
-              <Select
-                inputProps={{ "aria-label": "Pending reason" }}
-                fullWidth
-                size="small"
-                value={pendingData?.reason ?? ""}
-                displayEmpty
-                onChange={(e) =>
-                  setPendingData({
-                    ...pendingData,
-                    reason: e.target.value,
-                  })
-                }
-              >
-                <MenuItem value="" disabled>
-                  Select
-                </MenuItem>
-
-                {pendingReasons.map((reason) => (
-                  <MenuItem key={reason} value={reason}>
-                    {reason}
-                  </MenuItem>
-                ))}
-
-                <MenuItem value="Others">Others</MenuItem>
-              </Select>
-            </Grid>
-
-            {pendingData.reason === "Others" && (
-              <>
-                <Grid size={{ xs: 12, sm: 5 }}>
-                  <Typography>Enter Reason</Typography>
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 7 }}>
-                  <TextField
-                    autoFocus
-                    fullWidth
-                    size="small"
-                    multiline
-                    rows={3}
-                    placeholder="Enter Pending Reason"
-                    value={pendingData?.otherReason}
-                    onChange={(e) =>
-                      setPendingData({
-                        ...pendingData,
-                        otherReason: e.target.value,
-                      })
-                    }
-                  />
-                </Grid>
-              </>
-            )}
-          </Grid>
-        </DialogContent>
-
-        <DialogActions
-          sx={{
-            justifyContent: "flex-end",
-            p: 2,
-            gap: 2,
-          }}
-        >
-          <Button
-            variant="outlined"
-            color="inherit"
-            onClick={() => setOpenPending(false)}
-            sx={{ minWidth: 100 }}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => {
-              if (!pendingData?.reason) {
-                toast.error("Please Select Pending Reason");
-                return;
-              }
-
-              if (pendingData.reason === "Others" && !pendingData.otherReason) {
-                toast.error("Please enter pending reason");
-                return;
-              }
-
-              setOpenPending(false);
-              handleSubmit("PENDING");
-            }}
-          >
-            Save
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+        />
+      </td>
+    </tr>
   );
 }
 
-// Main Component End Here
+function EditDesign({ salesOrder: order, design }) {
+  const navigate = useNavigate();
+  const flow = useWorkflow(design, "design");
+  const quantity = flow.quantity ?? order.item_quantity ?? "";
+  const plain = /^\s*plain\s*$/i.test(order.plain_or_printed || "");
+  const artwork = useArtwork(order.unique_id);
+  const drawing = useDrawing(order);
+  const [chosen, setChosen] = useState(() =>
+    initial(design, order, design?.item_quantity ?? order.item_quantity),
+  );
+  const [dirty, setDirty] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [ask, setAsk] = useState(null);
+  const old = design?.design_pending_details?.pending_reason || "";
+  const [reason, setReason] = useState(
+    !old ? "" : reasons.includes(old) ? old : "Others",
+  );
+  const [other, setOther] = useState(reasons.includes(old) ? "" : old);
+  const [reasonError, setReasonError] = useState("");
+  const locked = flow.disabled;
+  useLeaveGuard(dirty && !flow.busy);
+
+  const names = Object.keys(parts).filter((n) => chosen[n]);
+  const errors = Object.fromEntries(
+    names.map((n) => [n, checked ? problems(n, chosen[n], quantity) : {}]),
+  );
+  const holder = (name) =>
+    !chosen[name] &&
+    names.find((n) => parts[n].some((p) => parts[name].includes(p)));
+  // The last design of the same item, offered while the form can be edited.
+  const [last, setLast] = useState(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (design?.design_status === 2) return;
+    const c = new AbortController();
+    server
+      .get("/design/last/" + encodeURIComponent(order.unique_id), {
+        signal: c.signal,
+      })
+      .then(({ data }) => setLast(data))
+      .catch(() => {}); // Only a shortcut. The form works without it.
+    return () => c.abort();
+  }, [order.unique_id, design?.design_status]);
+  const edit = (update) => {
+    setDirty(true);
+    setChosen(update);
+  };
+  const filled = (n) => {
+    const p = chosen[n];
+    return Boolean(p.length || p.breadth || p.ups || p.file || p.fresh);
+  };
+  function toggle(name) {
+    if (locked || holder(name)) return;
+    if (chosen[name]) {
+      if (
+        filled(name) &&
+        !window.confirm("Remove " + name + " and the details entered for it?")
+      )
+        return;
+      return edit(({ [name]: _, ...rest }) => rest);
+    }
+    edit((c) => ({
+      ...c,
+      [name]: {
+        length: "",
+        breadth: "",
+        thickness: clean(order.thickness),
+        ups: "",
+        sheets: null,
+        file: null,
+        fresh: null,
+      },
+    }));
+    setTimeout(() => document.getElementById(idOf(name) + "-length")?.focus());
+  }
+  function copy() {
+    if (
+      names.some(filled) &&
+      !window.confirm("Replace the details you entered with the last design?")
+    )
+      return;
+    const own = clean(order.thickness);
+    const next = {};
+    let differs = false;
+    for (const [name, c] of Object.entries(last.components)) {
+      if (!parts[name]) continue;
+      // The material can change between orders, so SAP decides the thickness.
+      if (own && Number(own) !== Number(clean(c.thickness))) differs = true;
+      next[name] = {
+        length: clean(c.length),
+        breadth: clean(c.breadth),
+        thickness: own || clean(c.thickness),
+        ups: clean(c.ups),
+        sheets: null,
+        file: c.file || null,
+        fresh: null,
+      };
+    }
+    edit(next);
+    setChecked(false);
+    setCopied(differs ? "differs" : "same");
+  }
+  async function save(status, next) {
+    setAsk(null);
+    const body = new FormData();
+    const components = {};
+    for (const n of names) {
+      const { fresh, file, sheets: _, ...rest } = chosen[n];
+      components[n] = {
+        ...rest,
+        selected: true,
+        sheets: String(sheetsOf(chosen[n], quantity)),
+        ...(file && !fresh && { file }),
+      };
+      if (fresh) body.append(n, fresh);
+    }
+    const posted = order.posting_date
+      ? new Date(order.posting_date).toISOString().split("T")[0]
+      : "";
+    const values = {
+      unique_id: order.unique_id,
+      saleorder_no: order.saleorder_no,
+      item_line_no: order.item_line_no,
+      posting_date: posted,
+      item_quantity: quantity,
+      sales_employee: design?.sales_employee || order.sales_employee || "",
+      telephone: design?.telephone || order.telephone || "",
+      art_work: design?.art_work || order.art_work || "NA",
+      item_description:
+        design?.item_description || order.item_description || "",
+      customer_name: design?.customer_name || order.customer_name || "",
+      due_date: design?.due_date || order.due_date || "",
+      file_name: order.file_name || "",
+      file_ext: order.file_ext || "",
+      thickness: order.thickness || "",
+      design_status: status,
+      components: JSON.stringify(components),
+      design_pending_details: JSON.stringify({
+        pending_reason:
+          status === 2 ? old : reason === "Others" ? other.trim() : reason,
+      }),
+    };
+    for (const [k, v] of Object.entries(values)) body.append(k, v);
+    try {
+      if (!(await flow.save(body))) return;
+      setDirty(false);
+      toast.success(
+        status === 1 ? "Saved as pending" : "Design sent to Printing Manager",
+      );
+      if (next) return openNext();
+      navigate(home, { replace: true });
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          "Could not save the design. Try again.",
+      );
+    }
+  }
+  async function openNext() {
+    try {
+      const { data } = await server.get(
+        "/design/next/" + encodeURIComponent(order.unique_id),
+      );
+      if (data) {
+        navigate("/edit_design", { replace: true, state: data });
+        window.scrollTo(0, 0);
+        return;
+      }
+      toast.info("No new orders are left");
+    } catch {
+      toast.error("Could not open the next order. Choose it from the list.");
+    }
+    navigate(home, { replace: true });
+  }
+  function submit(next) {
+    if (!names.length) return toast.info("Select at least one component");
+    setChecked(true);
+    for (const n of names) {
+      const [field] = Object.keys(problems(n, chosen[n], quantity));
+      if (!field) continue;
+      const id = idOf(n) + "-" + field;
+      setTimeout(() => {
+        const node = document.getElementById(id);
+        node?.focus();
+        node?.scrollIntoView({ block: "center" });
+      });
+      return toast.error("Check the details of " + n);
+    }
+    const warnings = names
+      .map((n) => {
+        const need = needed(chosen[n], quantity);
+        const own = Number(sheetsOf(chosen[n], quantity));
+        return (
+          own < need &&
+          `${n}: ${fmt(own)} sheets, but ${fmt(quantity)} tins need ${fmt(need)}.`
+        );
+      })
+      .filter(Boolean);
+    if (!plain && artwork.data && !artwork.data.current)
+      warnings.push("This printed order has no artwork yet.");
+    if (warnings.length) setAsk({ warnings, next });
+    else save(2, next);
+  }
+  function pending() {
+    if (!reason) return setReasonError("Select a reason");
+    if (reason === "Others" && !other.trim())
+      return setReasonError("Enter the reason");
+    // A pending order may be incomplete, but a typed 0 cannot be saved.
+    for (const n of names)
+      for (const [f, label] of [...fields, ["sheets", "Sheets"]]) {
+        const v = f === "sheets" ? sheetsOf(chosen[n], quantity) : chosen[n][f];
+        if (v !== "" && !has(v)) {
+          setAsk(null);
+          return toast.error(`${n}: ${label} must be above 0`);
+        }
+      }
+    save(1);
+  }
+
+  const totals = names
+    .map((n) => [n, Number(sheetsOf(chosen[n], quantity)) || 0])
+    .filter(([, n]) => n);
+  const total = totals.reduce((n, [, v]) => n + v, 0);
+
+  return (
+    <div className="ss-page d7 d7-form">
+      <OrderHead title="Design" home={home} />
+      <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
+      <OrderTop
+        order={order}
+        status={design?.design_status}
+        quantity={quantity}
+        artwork={artwork}
+      />
+      <section className="ss-panel d7-work" aria-label="Job components">
+        <div className="d7-intro">
+          <div>
+            <h2>Job components</h2>
+            <p className="ss-muted">
+              Select the components to design and upload their source files.
+            </p>
+          </div>
+          {last && !locked && !copied && (
+            <div className="d7-last">
+              <span>
+                Same item: SO {last.so} / {last.line}
+                {last.at && ", " + shortDate(last.at)}
+              </span>
+              <Button variant="outlined" onClick={copy}>
+                Copy from last order
+              </Button>
+            </div>
+          )}
+        </div>
+        {copied && !locked && (
+          <Alert severity="info">
+            Copied from SO {last.so} / {last.line}. Sheets are calculated for{" "}
+            {fmt(quantity)} tins.
+            {copied === "differs" &&
+              " The thickness is from this order in SAP, and the last order used another one."}{" "}
+            Check the details before you submit.
+          </Alert>
+        )}
+        <table>
+          <thead>
+            <tr>
+              {headers.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.keys(parts).map((n) => (
+              <Row
+                key={n}
+                name={n}
+                part={chosen[n]}
+                holder={holder(n)}
+                quantity={quantity}
+                errors={errors[n] || {}}
+                locked={locked}
+                toggle={() => toggle(n)}
+                change={(value) =>
+                  edit((c) => ({ ...c, [n]: { ...c[n], ...value } }))
+                }
+                view={drawing.view}
+              />
+            ))}
+          </tbody>
+        </table>
+        <footer className="d7-foot">
+          <Button
+            className={locked && !flow.busy ? "" : "d7-cancel"}
+            onClick={() => canLeave() && navigate(home, { replace: dirty })}
+          >
+            {locked && !flow.busy ? "Back" : "Cancel"}
+          </Button>
+          <p>
+            {total > 0 && (
+              <>
+                {totals.length > 1 &&
+                  totals.map(([n, v]) => n + " " + fmt(v)).join(" + ") + " = "}
+                <strong>{fmt(total)} sheets</strong>
+              </>
+            )}
+          </p>
+          {(!locked || flow.busy) && (
+            <div>
+              <Button
+                variant="outlined"
+                disabled={flow.busy}
+                onClick={() => {
+                  setReasonError("");
+                  setAsk({ pending: true });
+                }}
+              >
+                Pending
+              </Button>
+              <Button
+                variant="outlined"
+                disabled={flow.busy}
+                onClick={() => submit(true)}
+              >
+                Submit, open next order
+              </Button>
+              <Button
+                variant="contained"
+                disabled={flow.busy}
+                onClick={() => submit(false)}
+              >
+                {flow.busy ? "Saving…" : "Submit"}
+              </Button>
+            </div>
+          )}
+        </footer>
+      </section>
+      {drawing.viewer}
+
+      <Dialog
+        open={Boolean(ask?.warnings)}
+        onClose={() => setAsk(null)}
+        className="ss-dialog"
+        maxWidth="sm"
+        fullWidth
+        aria-labelledby="de-warn"
+      >
+        <DialogTitle id="de-warn">Submit with these problems?</DialogTitle>
+        <DialogContent>
+          <ul className="d7-warnings">
+            {ask?.warnings?.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+          <p>You cannot edit the design after you submit it.</p>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAsk(null)}>Go back</Button>
+          <Button variant="contained" onClick={() => save(2, ask?.next)}>
+            Submit anyway
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={Boolean(ask?.pending)}
+        onClose={() => setAsk(null)}
+        className="ss-dialog"
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="de-pending"
+      >
+        <DialogTitle id="de-pending">Keep this order pending</DialogTitle>
+        <DialogContent className="d7-pending">
+          <TextField
+            select
+            fullWidth
+            size="small"
+            label="Reason"
+            value={reason}
+            error={Boolean(reasonError) && !reason}
+            helperText={!reason ? reasonError : ""}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setReasonError("");
+            }}
+          >
+            {[...reasons, "Others"].map((r) => (
+              <MenuItem key={r} value={r}>
+                {r}
+              </MenuItem>
+            ))}
+          </TextField>
+          {reason === "Others" && (
+            <TextField
+              fullWidth
+              multiline
+              minRows={2}
+              size="small"
+              label="Enter the reason"
+              value={other}
+              error={Boolean(reasonError)}
+              helperText={reasonError}
+              inputProps={{ maxLength: 300 }}
+              onChange={(e) => {
+                setOther(e.target.value);
+                setReasonError("");
+              }}
+            />
+          )}
+          <p>What you entered so far is saved too.</p>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAsk(null)}>Cancel</Button>
+          <Button variant="contained" onClick={pending}>
+            Save as pending
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </div>
+  );
+}
 
 // Opening another order from a notification must start with a clean form.
 export default function EditDesignPage() {
-  const { key } = useLocation();
-  return <EditDesign key={key} />;
+  const { state, key } = useLocation();
+  // Opened without an order, for example from a bookmark.
+  if (!state?.salesOrder) return <Navigate to={home} replace />;
+  return (
+    <EditDesign key={key} salesOrder={state.salesOrder} design={state.design} />
+  );
 }

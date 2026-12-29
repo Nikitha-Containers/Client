@@ -1,6 +1,7 @@
 import AlertBell from "./AlertBell";
 import { IconButton, Button } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
+import { canLeave } from "./useLeaveGuard";
 import LogoutIcon from "@mui/icons-material/Logout";
 
 import server from "../../server/server";
@@ -8,6 +9,7 @@ import { clearSession } from "../pages/login/authSession";
 
 export default function Topbar({ onToggleSidebar, expanded, access, title }) {
   async function logout() {
+    if (!canLeave()) return;
     try {
       await server.post("/user/logout", {}, { timeout: 4000 });
     } catch {

@@ -20,9 +20,10 @@ import Order from "@mui/icons-material/ReceiptLong";
 import Handover from "@mui/icons-material/ForwardToInbox";
 import Artwork from "@mui/icons-material/ImageOutlined";
 import { toast } from "react-toastify";
+import { canLeave } from "./useLeaveGuard";
 import server from "../../server/server";
 import socket from "../../server/socket";
-import OrderTracking from "../pages/dashboard/OrderTracking";
+import { departments } from "../pages/dashboard/departments";
 import "./alerts.css";
 
 const icons = {
@@ -52,8 +53,7 @@ export default function AlertBell({ access }) {
     [busy, wait] = useState(false),
     [error, fail] = useState(false),
     [saving, save] = useState(false);
-  const [allowed, allow] = useState(true),
-    [order, track] = useState(null);
+  const [allowed, allow] = useState(true);
   const list = useRef(null);
   const reload = () => bump((n) => n + 1);
   useEffect(() => {
@@ -122,31 +122,29 @@ export default function AlertBell({ access }) {
     }
   }
   async function view(item) {
+    if (!canLeave()) return;
     if (!item.read) await mark({ id: item._id });
     setOpen(false);
     if (item.kind === "sap")
       navigate("/sync_with_so", { state: { alertReview: item.lineId } });
     else if (item.kind === "artwork_sap")
       navigate("/artwork_uploads?order=" + encodeURIComponent(item.lineId));
-    else if (item.kind === "artwork" && access === "Designing") {
-      // Designing sees the artwork on the order itself.
+    else if (access === "Admin") navigate("/management_dashboard");
+    else {
       const id = item.lineId;
       try {
         const { data } = await server.get(
           "/design/detail/" + encodeURIComponent(id),
         );
-        navigate("/edit_design", { state: { ...data, unique_id: id } });
-      } catch {
-        toast.error("Unable to open order. Try again.");
+        navigate(departments[access].editor, {
+          state: { ...data, unique_id: id },
+        });
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message || "Unable to open order. Try again.",
+        );
       }
-    } else if (access === "Admin") navigate("/management_dashboard");
-    else
-      track({
-        unique_id: item.lineId,
-        customer_name: item.customer,
-        saleorder_no: item.so,
-        item_line_no: item.line,
-      });
+    }
   }
   if (!allowed) return null;
   return (
@@ -259,12 +257,11 @@ export default function AlertBell({ access }) {
                     {stamp(item.at)} ·{" "}
                     {item.kind === "sap"
                       ? "Review change"
-                      : item.kind === "artwork_sap" ||
-                          (item.kind === "artwork" && access === "Designing")
+                      : item.kind === "artwork_sap"
                         ? "View artwork"
                         : access === "Admin"
-                        ? "View management"
-                        : "Track order"}
+                          ? "View management"
+                          : "Open order"}
                   </small>
                 </span>
                 {!item.read && <i aria-label="Unread" />}
@@ -287,7 +284,6 @@ export default function AlertBell({ access }) {
           </div>
         )}
       </Drawer>
-      {order && <OrderTracking order={order} close={() => track(null)} />}
     </>
   );
 }

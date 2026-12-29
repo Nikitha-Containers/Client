@@ -103,7 +103,14 @@ function Mainlayouts() {
                           </div>
                         }
                       >
-                        <route.component />
+                        {/* Another order always starts with a clean form. */}
+                        <route.component
+                          key={
+                            route.path.startsWith("/edit_")
+                              ? location.key
+                              : undefined
+                          }
+                        />
                       </Suspense>
                     </PrivateRoute>
                   }
