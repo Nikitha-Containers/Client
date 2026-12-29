@@ -19,7 +19,7 @@ export default function Sidebar({ compact, menus, active, onSelect }) {
   return <aside className={compact ? "nk-side nk-small" : "nk-side"}>
     <Brand compact={compact} />
     <nav aria-label="Department">
-      {!compact && <div className="nk-role">{role}</div>}
+      {!compact && <div className="nk-role">{role === "Flim Plate" ? "Film Plate" : role}</div>}
       {menus.map(menu => {
         const Icon = menu.icon;
         return <Tooltip key={menu.path} title={compact ? menu.label : ""} placement="right">

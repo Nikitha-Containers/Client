@@ -394,7 +394,8 @@ export function mountTin(canvas, options = {}) {
   return {
     go(stage, instant, ms) {
       target = clamp(stage, 0, 8);
-      if (instant || still.matches) {
+      // A given time means someone pressed Play, so it runs in any case.
+      if (instant || (still.matches && !ms)) {
         p = target;
         options.onMove?.(p);
       }

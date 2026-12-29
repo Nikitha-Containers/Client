@@ -555,6 +555,11 @@ button.d7-thumb {
 .d7-work td > input[aria-invalid="true"] {
   border-color: #b3261e;
 }
+.d7-same b {
+  display: block;
+  padding-top: 4px;
+  font-weight: 600;
+}
 .d7-file > div {
   display: flex;
   gap: 12px;
@@ -682,6 +687,7 @@ button.d7-thumb {
   .d7-work .d7-length {
     grid-column: 1 / 3;
   }
+  .d7-work .d7-same,
   .d7-work .d7-file {
     grid-column: 1 / -1;
   }

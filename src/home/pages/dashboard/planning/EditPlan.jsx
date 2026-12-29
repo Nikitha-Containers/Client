@@ -1,7 +1,7 @@
 import TextField from "@mui/material/TextField";
 import WorkflowNotice from "../WorkflowNotice";
 import useWorkflow from "../useWorkflow";
-import { componentNames } from "../components";
+import { componentNames, sheetHost } from "../components";
 import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
 import {
   ArtworkButton,
@@ -294,6 +294,8 @@ function EditPlan() {
     return map;
   }, [planningData]);
 
+  // The lid and Lid Inner are one sheet, so their stock is entered once.
+  const inner = sheetHost("Lid Inner", design?.components || {});
   // Filtered component list
   const filteredComponents = useMemo(
     () =>
@@ -585,18 +587,28 @@ function EditPlan() {
               quantities blank.
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {filteredComponents.map(([k, c]) => (
-                <TextField
-                  key={k}
-                  size="small"
-                  label={k + " · Required " + (c.sheets || "—")}
-                  value={available[k] ?? ""}
-                  onChange={(e) =>
-                    setAvailable({ ...available, [k]: e.target.value })
-                  }
-                  inputProps={{ inputMode: "numeric" }}
-                />
-              ))}
+              {filteredComponents
+                .filter(([k]) => !inner || k !== "Lid Inner")
+                .map(([k, c]) => (
+                  <TextField
+                    key={k}
+                    size="small"
+                    label={
+                      (k === inner ? k + " with Lid Inner" : k) +
+                      " · Required " +
+                      (c.sheets || "—")
+                    }
+                    value={available[k] ?? ""}
+                    onChange={(e) =>
+                      setAvailable({
+                        ...available,
+                        [k]: e.target.value,
+                        ...(k === inner && { "Lid Inner": e.target.value }),
+                      })
+                    }
+                    inputProps={{ inputMode: "numeric" }}
+                  />
+                ))}
             </div>
           </section>
         )}

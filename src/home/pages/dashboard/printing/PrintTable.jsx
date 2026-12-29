@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Button, Checkbox, Dialog, useMediaQuery } from "@mui/material";
+import { sheetHost } from "../components";
 import { chosen, kinds, special } from "./ProcessDialog";
 import "./printTable.css";
 
@@ -48,6 +49,7 @@ function NumberBox({
 
 function Row({
   name,
+  host,
   part,
   first,
   errors,
@@ -66,7 +68,7 @@ function Row({
       <th scope="row">
         {name}
         <span>{sizeOf(part)}</span>
-        {resized && <small>Was {sizeOf(first)}</small>}
+        {resized && !host && <small>Was {sizeOf(first)}</small>}
         {wrong && <small className="d7-bad">{wrong}</small>}
         <div>
           <button
@@ -77,7 +79,7 @@ function Row({
           >
             View file
           </button>
-          {!locked && (
+          {!locked && !host && (
             <button
               type="button"
               id={"pm-" + name + "-size"}
@@ -90,32 +92,40 @@ function Row({
           )}
         </div>
       </th>
-      <td data-label="Ups">
-        <NumberBox
-          id={"pm-" + name + "-ups"}
-          label={name + " Ups"}
-          value={part.ups}
-          error={errors.ups}
-          hint={
-            text(part.ups) !== text(first.ups) &&
-            "Was " + (text(first.ups) || "empty")
-          }
-          disabled={locked}
-          onChange={(v) => whole.test(v) && setUps(v)}
-        />
-      </td>
-      <td data-label="Sheets">
-        <NumberBox
-          id={"pm-" + name + "-sheets"}
-          label={name + " Sheets"}
-          value={part.sheets}
-          error={errors.sheets}
-          hint={sheets.hint}
-          tone={sheets.short ? "d7-short" : ""}
-          disabled={locked}
-          onChange={(v) => whole.test(v) && edit({ sheets: v })}
-        />
-      </td>
+      {host ? (
+        <td colSpan={2} className="pt-same">
+          Same sheet as {host}
+        </td>
+      ) : (
+        <>
+          <td data-label="Ups">
+            <NumberBox
+              id={"pm-" + name + "-ups"}
+              label={name + " Ups"}
+              value={part.ups}
+              error={errors.ups}
+              hint={
+                text(part.ups) !== text(first.ups) &&
+                "Was " + (text(first.ups) || "empty")
+              }
+              disabled={locked}
+              onChange={(v) => whole.test(v) && setUps(v)}
+            />
+          </td>
+          <td data-label="Sheets">
+            <NumberBox
+              id={"pm-" + name + "-sheets"}
+              label={name + " Sheets"}
+              value={part.sheets}
+              error={errors.sheets}
+              hint={sheets.hint}
+              tone={sheets.short ? "d7-short" : ""}
+              disabled={locked}
+              onChange={(v) => whole.test(v) && edit({ sheets: v })}
+            />
+          </td>
+        </>
+      )}
       {Object.entries(kinds).map(([kind, { title }]) => {
         const lines = chosen(kind, part[kind]);
         return (
@@ -414,6 +424,7 @@ export default function PrintTable({
                 <Row
                   key={n}
                   name={n}
+                  host={sheetHost(n, parts)}
                   part={parts[n]}
                   first={first[n]}
                   errors={errorsOf(n)}

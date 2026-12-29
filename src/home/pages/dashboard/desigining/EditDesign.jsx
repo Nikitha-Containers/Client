@@ -16,7 +16,7 @@ import server from "../../../../server/server";
 import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
 import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
 import { shortDate } from "../Due";
-import { parts } from "../components";
+import { parts, sameSheet, sheetHost } from "../components";
 import OrderTop, { OrderHead } from "../OrderTop";
 import useWorkflow from "../useWorkflow";
 import WorkflowNotice from "../WorkflowNotice";
@@ -69,14 +69,16 @@ function initial(design, order, quantity) {
   return chosen;
 }
 
-function problems(name, part, quantity) {
+function problems(part, quantity, host) {
   const found = {};
-  for (const [field, label] of fields)
-    if (!has(part[field]))
-      found[field] = part[field]
-        ? label + " must be above 0"
-        : "Enter " + label.toLowerCase();
-  if (!has(sheetsOf(part, quantity))) found.sheets = "Enter sheets";
+  if (!host) {
+    for (const [field, label] of fields)
+      if (!has(part[field]))
+        found[field] = part[field]
+          ? label + " must be above 0"
+          : "Enter " + label.toLowerCase();
+    if (!has(sheetsOf(part, quantity))) found.sheets = "Enter sheets";
+  }
   if (!part.file && !part.fresh) found.file = "Upload the source file";
   return found;
 }
@@ -98,6 +100,7 @@ function Row({
   name,
   part,
   holder,
+  host,
   quantity,
   errors,
   locked,
@@ -186,11 +189,20 @@ function Row({
         </label>
         {holder && <small>Covered by {holder}</small>}
       </th>
-      {fields.map(([field, label]) => box(field, label, field === "ups"))}
-      {box("sheets", "Sheets", true, {
-        value: sheets,
-        onBlur: () => part?.sheets === "" && change({ sheets: null }),
-      })}
+      {host ? (
+        <td colSpan={fields.length + 1} className="d7-same">
+          <b>Same sheet as {host}</b>
+          <small>Size, ups and sheets are taken from {host}.</small>
+        </td>
+      ) : (
+        <>
+          {fields.map(([field, label]) => box(field, label, field === "ups"))}
+          {box("sheets", "Sheets", true, {
+            value: sheets,
+            onBlur: () => part?.sheets === "" && change({ sheets: null }),
+          })}
+        </>
+      )}
       <td className="d7-file" data-label="Source file">
         <div>
           {!locked && (
@@ -244,9 +256,10 @@ function EditDesign({ salesOrder: order, design }) {
   const plain = /^\s*plain\s*$/i.test(order.plain_or_printed || "");
   const artwork = useArtwork(order.unique_id);
   const drawing = useDrawing(order);
-  const [chosen, setChosen] = useState(() =>
+  const [draft, setChosen] = useState(() =>
     initial(design, order, design?.item_quantity ?? order.item_quantity),
   );
+  const chosen = sameSheet(draft);
   const [dirty, setDirty] = useState(false);
   const [checked, setChecked] = useState(false);
   const [ask, setAsk] = useState(null);
@@ -261,7 +274,10 @@ function EditDesign({ salesOrder: order, design }) {
 
   const names = Object.keys(parts).filter((n) => chosen[n]);
   const errors = Object.fromEntries(
-    names.map((n) => [n, checked ? problems(n, chosen[n], quantity) : {}]),
+    names.map((n) => [
+      n,
+      checked ? problems(chosen[n], quantity, sheetHost(n, chosen)) : {},
+    ]),
   );
   const holder = (name) =>
     !chosen[name] &&
@@ -285,7 +301,7 @@ function EditDesign({ salesOrder: order, design }) {
     setChosen(update);
   };
   const filled = (n) => {
-    const p = chosen[n];
+    const p = draft[n];
     return Boolean(p.length || p.breadth || p.ups || p.file || p.fresh);
   };
   function toggle(name) {
@@ -296,7 +312,9 @@ function EditDesign({ salesOrder: order, design }) {
         !window.confirm("Remove " + name + " and the details entered for it?")
       )
         return;
-      return edit(({ [name]: _, ...rest }) => rest);
+      // Without the lid, Lid Inner keeps the size it had.
+      const { [name]: _, ...rest } = chosen;
+      return edit(rest);
     }
     edit((c) => ({
       ...c,
@@ -310,7 +328,12 @@ function EditDesign({ salesOrder: order, design }) {
         fresh: null,
       },
     }));
-    setTimeout(() => document.getElementById(idOf(name) + "-length")?.focus());
+    setTimeout(() =>
+      (
+        document.getElementById(idOf(name) + "-length") ||
+        document.getElementById(idOf(name) + "-file")
+      )?.focus(),
+    );
   }
   function copy() {
     if (
@@ -415,7 +438,9 @@ function EditDesign({ salesOrder: order, design }) {
     if (!names.length) return toast.info("Select at least one component");
     setChecked(true);
     for (const n of names) {
-      const [field] = Object.keys(problems(n, chosen[n], quantity));
+      const [field] = Object.keys(
+        problems(chosen[n], quantity, sheetHost(n, chosen)),
+      );
       if (!field) continue;
       const id = idOf(n) + "-" + field;
       setTimeout(() => {
@@ -426,6 +451,7 @@ function EditDesign({ salesOrder: order, design }) {
       return toast.error("Check the details of " + n);
     }
     const warnings = names
+      .filter((n) => !sheetHost(n, chosen))
       .map((n) => {
         const need = needed(chosen[n], quantity);
         const own = Number(sheetsOf(chosen[n], quantity));
@@ -445,7 +471,7 @@ function EditDesign({ salesOrder: order, design }) {
     if (reason === "Others" && !other.trim())
       return setReasonError("Enter the reason");
     // A pending order may be incomplete, but a typed 0 cannot be saved.
-    for (const n of names)
+    for (const n of names.filter((name) => !sheetHost(name, chosen)))
       for (const [f, label] of [...fields, ["sheets", "Sheets"]]) {
         const v = f === "sheets" ? sheetsOf(chosen[n], quantity) : chosen[n][f];
         if (v !== "" && !has(v)) {
@@ -456,7 +482,10 @@ function EditDesign({ salesOrder: order, design }) {
     save(1);
   }
 
+  // A sheet shared by the lid and its inner side counts once.
+  const inner = sheetHost("Lid Inner", chosen);
   const totals = names
+    .filter((n) => !sheetHost(n, chosen))
     .map((n) => [n, Number(sheetsOf(chosen[n], quantity)) || 0])
     .filter(([, n]) => n);
   const total = totals.reduce((n, [, v]) => n + v, 0);
@@ -518,6 +547,7 @@ function EditDesign({ salesOrder: order, design }) {
                 name={n}
                 part={chosen[n]}
                 holder={holder(n)}
+                host={sheetHost(n, chosen)}
                 quantity={quantity}
                 errors={errors[n] || {}}
                 locked={locked}
@@ -540,8 +570,13 @@ function EditDesign({ salesOrder: order, design }) {
           <p>
             {total > 0 && (
               <>
-                {totals.length > 1 &&
-                  totals.map(([n, v]) => n + " " + fmt(v)).join(" + ") + " = "}
+                {(totals.length > 1 || inner) &&
+                  totals
+                    .map(
+                      ([n, v]) =>
+                        n + (n === inner ? " with Lid Inner " : " ") + fmt(v),
+                    )
+                    .join(" + ") + " = "}
                 <strong>{fmt(total)} sheets</strong>
               </>
             )}
