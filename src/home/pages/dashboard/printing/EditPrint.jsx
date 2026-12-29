@@ -13,7 +13,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { toast } from "react-toastify";
 import server from "../../../../server/server";
 import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
-import { componentNames } from "../components";
+import { componentNames, sameSheet, sheetHost } from "../components";
 import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
 import OrderEditor from "../OrderEditor";
 import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
@@ -204,7 +204,8 @@ export default function EditPrint() {
   const flow = useWorkflow(design, "printingmanager");
   const drawing = useDrawing(design);
   const [first] = useState(() => initial(design));
-  const [parts, setParts] = useState(first);
+  const [draft, setParts] = useState(first);
+  const parts = sameSheet(draft);
   const [dirty, setDirty] = useState(false);
   const [checked, setChecked] = useState(false);
   const [picking, setPicking] = useState(null);
@@ -220,6 +221,13 @@ export default function EditPrint() {
 
   const names = Object.keys(parts);
   const quantity = design?.item_quantity;
+  // Lid Inner has the size of the lid, so only the lid shows a wrong size.
+  const issues = (n) =>
+    Object.fromEntries(
+      Object.entries(problems(parts[n])).filter(
+        ([field]) => kinds[field] || !sheetHost(n, parts),
+      ),
+    );
   const open = names.flatMap((n) =>
     Object.keys(kinds).filter((k) => !chosen(k, parts[n][k]).length),
   ).length;
@@ -285,7 +293,7 @@ export default function EditPrint() {
     if (!names.length) return toast.error("This order has no components");
     setChecked(true);
     for (const n of names) {
-      const [field] = Object.keys(problems(parts[n]));
+      const [field] = Object.keys(issues(n));
       if (!field) continue;
       const size = ["length", "breadth", "thickness"].includes(field);
       if (!popups && size) setPicking({ name: n, kind: "size" });
@@ -384,7 +392,7 @@ export default function EditPrint() {
             names={names}
             parts={parts}
             first={first}
-            errorsOf={(n) => (checked ? problems(parts[n]) : {})}
+            errorsOf={(n) => (checked ? issues(n) : {})}
             locked={locked}
             picked={picking}
             setPicked={setPicking}
@@ -418,7 +426,7 @@ export default function EditPrint() {
               part={parts[n]}
               first={first[n]}
               quantity={quantity}
-              errors={checked ? problems(parts[n]) : {}}
+              errors={checked ? issues(n) : {}}
               locked={locked}
               edit={(value) =>
                 edit((p) => ({ ...p, [n]: { ...p[n], ...value } }))

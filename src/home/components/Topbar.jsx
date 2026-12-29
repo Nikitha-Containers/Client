@@ -27,7 +27,7 @@ export default function Topbar({ onToggleSidebar, expanded, access, title }) {
       >
         <MenuIcon />
       </IconButton>
-      <span>{access}　/</span>
+      <span>{access === "Flim Plate" ? "Film Plate" : access}　/</span>
       <strong>{title}</strong>
       <AlertBell access={access} />
       <Button aria-label="Logout" onClick={logout} startIcon={<LogoutIcon />}>

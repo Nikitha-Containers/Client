@@ -60,7 +60,7 @@ export const SIDEBAR_MENU = {
 
   "Flim Plate": [
     {
-      label: "Flim Plate",
+      label: "Film Plate",
       path: "/flimplate_dashboard",
       icon: DashboardCustomizeRoundedIcon,
       key: "Dashboard",

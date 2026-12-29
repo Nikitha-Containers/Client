@@ -93,6 +93,11 @@
   outline: 3px solid #7cc0ec;
   outline-offset: 1px;
 }
+.pt-table .pt-same {
+  padding-top: 24px;
+  font-size: 13px;
+  color: #54687c;
+}
 .pt-box {
   width: 100%;
   min-height: 44px;
@@ -300,8 +305,13 @@ aside.pt-panel {
   .pt-table .ss-link {
     min-height: 44px;
   }
+  .pt-table .pt-same ~ td,
   .pt-table td:nth-child(n + 4) {
     grid-column: 1 / -1;
+  }
+  .pt-table .pt-same {
+    grid-column: 1 / -1;
+    padding: 0;
   }
   .pt-table td::before {
     display: block;

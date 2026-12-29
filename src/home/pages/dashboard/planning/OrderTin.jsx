@@ -8,6 +8,9 @@ import "./orderTin.css";
 const TOUR = 13000;
 const PAUSE = 1200;
 const RETURN = 2200;
+// Windows can turn animations off, and remote desktop often does. Then nothing
+// plays by itself, but the Play button still works.
+const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Every order uses this one design. Only the customer name, shape and size change.
 const standard = {
   coat: "#c9a24a",
@@ -45,9 +48,9 @@ export default function OrderTin({ line, steps, closed, onFail }) {
     setTouring(false);
   };
   // Play every department once, then come back to where the order really is.
-  const startTour = () => {
+  const startTour = (asked) => {
     clearTimeout(pause.current);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (quiet() && !asked) {
       endTour();
       tin.current?.go(target.current, true);
       return;
@@ -135,13 +138,14 @@ export default function OrderTin({ line, steps, closed, onFail }) {
   const replay = () => {
     setPicked(null);
     target.current = now;
-    startTour();
+    startTour(true);
   };
   const lit = moving ?? picked ?? active;
   const at = touring ? lit : (picked ?? active);
   const shown = steps[at];
   const hints = [
     "Standard design, not the customer's artwork.",
+    quiet() ? "Animations are off in Windows. Press Play to see the process." : "",
     size.guess ? "The tin size is not in the item name, so the shape is approximate." : "",
   ].filter(Boolean);
 
@@ -197,7 +201,7 @@ export default function OrderTin({ line, steps, closed, onFail }) {
               </Button>
             ) : (
               <Button variant="outlined" onClick={replay}>
-                Play again
+                {quiet() ? "Play" : "Play again"}
               </Button>
             )}
             {picked != null && (

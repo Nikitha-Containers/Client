@@ -1,708 +1,175 @@
-import useWorkflow from "../useWorkflow";
-import { componentNames } from "../components";
-import { named } from "../processes";
-import { useDrawing } from "../Artwork";
-import OrderEditor from "../OrderEditor";
-import { useState, useEffect, useMemo } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import Box from "@mui/material/Box";
-import {
-  Grid,
-  Typography,
-  TextField,
-  Button,
-  Dialog,
-  DialogTitle,
-  IconButton,
-  DialogContent,
-  Select,
-  MenuItem,
-  DialogActions,
-  ToggleButtonGroup,
-  ToggleButton,
-  Stack,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import "../../../pages/pagestyle.scss";
+import { useEffect, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import server from "../../../../server/server";
+import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
+import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
+import { componentNames } from "../components";
+import { departments } from "../departments";
+import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
+import PendingDialog from "../PendingDialog";
+import { hasWork } from "../processes";
+import useNextOrder from "../useNextOrder";
+import useWorkflow from "../useWorkflow";
+import WorkflowNotice from "../WorkflowNotice";
+import EditFlimPlateOld from "./EditFlimPlateOld";
+import FilmTable from "./FilmTable";
 
-const headers = [
-  "Component",
-  "L × B × T",
-  "Ups",
-  "Sheets",
-  "Source file",
-  "PM details",
-  "Film available",
-  "Plate number",
-];
+const place = departments["Flim Plate"];
+const reasons = ["Film Plate Not Available", "Artwork Change", "SO Correction"];
+const text = (v) => String(v ?? "").trim();
 
-// Component Row Start Here
-const ComponentRow = ({
-  component,
-  name,
-  onViewFile,
-  onViewPMDetails,
-  totalQty,
-  onChangeField,
-}) => {
-  const originalSheets =
-    component.ups && totalQty
-      ? Math.ceil(Number(totalQty) / Number(component.ups))
-      : "";
-  return (
-    <div className="ne-grid ne-row" role="group" aria-label={name}>
-      <div className="ne-cell" data-label={headers[0]}>
-        <div className="ne-text"> {name}</div>
-      </div>
-      <div className="ne-cell" data-label={headers[1]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " L × B × T" }}
-            size="small"
-            value={`${component?.length} X ${component?.breadth} X ${component?.thickness}`}
-            disabled
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[2]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Ups" }}
-            size="small"
-            type="number"
-            value={component.ups}
-            disabled
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[3]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Sheets" }}
-            size="small"
-            type="number"
-            helperText={originalSheets && "Needed: " + originalSheets}
-            value={component?.sheets}
-            disabled
-          />
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[4]}>
-        <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
-          <div className="ne-content">
-            <button
-              className="ne-view"
-              aria-label={"View Source file for " + name}
-              onClick={() => onViewFile(name)}
-              style={{ cursor: "pointer" }}
-            >
-              <VisibilityIcon /> View
-            </button>
-          </div>
-        </Box>
-      </div>
-      <div className="ne-cell" data-label={headers[5]}>
-        <Box sx={{ display: "flex", alignItems: "center", columnGap: 2.5 }}>
-          <div className="ne-content">
-            <button
-              className="ne-view"
-              aria-label={"View PM details for " + name}
-              style={{ cursor: "pointer" }}
-              onClick={() => onViewPMDetails(name)}
-            >
-              <VisibilityIcon /> View
-            </button>
-          </div>
-        </Box>
-      </div>
-      <div className="ne-cell" data-label={headers[6]}>
-        <div className="ne-content">
-          <ToggleButtonGroup
-            aria-label={"Film available for " + name}
-            exclusive
-            size="small"
-            value={component?.filmAvailable || "No"}
-            onChange={(e, value) => {
-              onChangeField(name, "filmAvailable", value);
+function problems(part) {
+  if (!hasWork(part, "printingteam")) return {};
+  if (!part.filmAvailable) return { film: "Choose Yes or No" };
+  if (part.filmAvailable === "No") return { film: "Not ready. Use Pending" };
+  return text(part.filmPlateNo) ? {} : { plate: "Enter the plate number" };
+}
 
-              if (value === "No") {
-                onChangeField(name, "filmPlateNo", "");
-              }
-            }}
-          >
-            <ToggleButton
-              value="Yes"
-              sx={{
-                "&.Mui-selected": {
-                  backgroundColor: "green",
-                  color: "white",
-                },
-                "&:hover": {
-                  backgroundColor: "#008000db",
-                },
-                "&.Mui-selected:hover": {
-                  backgroundColor: "#008000",
-                },
-              }}
-            >
-              Yes
-            </ToggleButton>
-
-            <ToggleButton
-              value="No"
-              sx={{
-                "&.Mui-selected": {
-                  backgroundColor: "red",
-                  color: "white",
-                },
-                "&:hover": {
-                  backgroundColor: "#ff0000bf",
-                },
-                "&.Mui-selected:hover": {
-                  backgroundColor: "#ff0000",
-                },
-              }}
-            >
-              No
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </div>
-      </div>
-      <div className="ne-cell" data-label={headers[7]}>
-        <div className="ne-content">
-          <TextField
-            inputProps={{ "aria-label": name + " Plate number" }}
-            size="small"
-            type="text"
-            value={component?.filmPlateNo || ""}
-            disabled={component.filmAvailable !== "Yes"}
-            onChange={(e) => onChangeField(name, "filmPlateNo", e.target.value)}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-// Component Row End Here
-
-// Main Component Started Here
-function EditFlimPlate() {
+function FilmPlate({ design }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { design } = location?.state || {};
   const flow = useWorkflow(design, "flim_plate");
-
-  const [formData] = useState({
-    customer_name: design?.customer_name || "",
-    saleorder_no: design?.saleorder_no,
-    posting_date: design?.posting_date
-      ? new Date(design?.posting_date).toISOString().split("T")[0]
-      : "",
-    item_quantity: design?.item_quantity || "",
-    sales_employee: design?.sales_employee || "",
-    telephone: design?.telephone || "",
-    art_work: design?.art_work || "NA",
-  });
-
-  const [components, setComponents] = useState({});
-  const [initialComponents, setInitialComponents] = useState({});
-
-  const [openPMModal, setOpenPMModal] = useState(false);
-  const [pmDetails, setPmDetails] = useState(null);
-
-  // Preview Modal
+  const artwork = useArtwork(design.unique_id);
   const drawing = useDrawing(design);
-
-  // Coating & Color
-  const [selectedComponent, setSelectedComponent] = useState("");
-
-  //Pending Dialog
-  const [openPending, setOpenPending] = useState(false);
-  const [pendingData, setPendingData] = useState({
-    reason: "",
-    otherReason: "",
-  });
-
-  // Common Pending Reasons
-  const pendingReasons = [
-    "Flim Plate Not Available",
-    "Artwork Change",
-    "SO Correction",
-  ];
-
-  const initialComponentsState = useMemo(() => {
+  const openNext = useNextOrder(place);
+  const [parts, setParts] = useState(() => {
+    const saved = design.components || {};
     return Object.fromEntries(
-      componentNames.map((n) => [
-        n,
-        {
-          length: "",
-          breadth: "",
-          thickness: "",
-          ups: "",
-          sheets: "",
-          file: null,
-          filmAvailable: "No",
-          filmPlateNo: "",
-        },
-      ]),
+      componentNames
+        .filter((n) => saved[n] && saved[n].selected !== false)
+        .map((n) => [n, { ...saved[n] }]),
     );
-  }, []);
-
+  });
+  const [last, setLast] = useState({});
+  const [dirty, setDirty] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [pending, setPending] = useState(false);
+  const locked = flow.disabled;
+  useLeaveGuard(dirty && !flow.busy);
   useEffect(() => {
-    if (!design?.components) return;
+    if (design.flim_plate_status === 2) return;
+    const c = new AbortController();
+    server
+      .get("/design/plates/" + encodeURIComponent(design.unique_id), {
+        signal: c.signal,
+      })
+      .then(({ data }) => setLast(data || {}))
+      .catch(() => {}); // Only a shortcut. The form works without it.
+    return () => c.abort();
+  }, [design.unique_id, design.flim_plate_status]);
 
-    const updatedComponents = { ...initialComponentsState };
+  const names = Object.keys(parts);
+  const printed = names.filter((n) => hasWork(parts[n], "printingteam"));
+  const ready = printed.filter((n) => !Object.keys(problems(parts[n])).length);
+  const saved = text(design.flimplate_pending_reason?.pending_reason).replace(
+    "Flim Plate Not Available", // An older spelling.
+    reasons[0],
+  );
+  const missing = printed.some((n) => parts[n].filmAvailable === "No");
 
-    Object.entries(design?.components).forEach(([name, comp]) => {
-      if (updatedComponents[name]) {
-        updatedComponents[name] = {
-          ...comp,
-          filmAvailable: comp?.filmAvailable || "No",
-          filmPlateNo: comp?.filmPlateNo || "",
-        };
-      }
-    });
-
-    setComponents(updatedComponents);
-    setInitialComponents(updatedComponents);
-  }, [design, initialComponentsState]);
-
-  useEffect(() => {
-    const reason = design?.flimplate_pending_reason?.pending_reason;
-    if (!reason) return;
-
-    setPendingData({
-      reason: pendingReasons?.includes(reason) ? reason : "Others",
-      otherReason: pendingReasons?.includes(reason) ? "" : reason,
-    });
-  }, [design]);
-
-  // Handle View
-  const handleViewFile = (componentName) => {
-    const component = components[componentName];
-    drawing.view(component?.file, componentName);
-  };
-
-  const handleComponentChange = (componentName, field, value) => {
-    setComponents((prev) => ({
-      ...prev,
-      [componentName]: {
-        ...prev[componentName],
-        [field]: value,
-      },
-    }));
-  };
-
-  const handleViewPMDetails = (componentName) => {
-    const component = components[componentName];
-
-    if (!component) return;
-
-    setPmDetails({
-      name: componentName,
-      coating: component?.coating || {},
-      printingColor: component?.printingColor || {},
-      varnish: component?.varnish || {},
-    });
-
-    setOpenPMModal(true);
-  };
-
-  const handleSubmit = async (type) => {
-    const flim_plate_status = type === "PENDING" ? 1 : 2;
-    const componentsPayload = {};
-    const missingFilmPlate = [];
-
-    Object.entries(components).forEach(([name, comp]) => {
-      const original = design?.components?.[name];
-
-      if (!original?.selected) return;
-
-      if (type === "FINAL" && comp.filmAvailable === "No") {
-        missingFilmPlate.push(name);
-        return;
-      }
-      if (
-        type === "FINAL" &&
-        comp.filmAvailable === "Yes" &&
-        !comp.filmPlateNo?.trim()
-      ) {
-        missingFilmPlate.push(name);
-        return;
-      }
-      componentsPayload[name] = {
-        ...original,
-        filmAvailable: comp.filmAvailable || "No",
-        filmPlateNo: comp.filmPlateNo || "",
-      };
-    });
-
-    if (type === "FINAL" && missingFilmPlate.length) {
-      toast.error(
-        `Film Plate not available for: ${missingFilmPlate.join(
-          ", ",
-        )}. Move this to Pending.`,
-      );
-      return;
-    }
-
-    const payload = {
-      unique_id: design.unique_id,
-      ...formData,
-      components: componentsPayload,
-      flim_plate_status,
-      flimplate_pending_reason:
-        type === "PENDING"
-          ? {
-              pending_reason:
-                pendingData.reason === "Others"
-                  ? pendingData.otherReason
-                  : pendingData.reason,
-            }
-          : design?.flimplate_pending_reason || {},
-    };
-
+  async function save(status, reason, next) {
     try {
-      if (!(await flow.save(payload))) return;
-
-      if (type === "PENDING") {
-        toast.error("Design moved to Pending");
-      } else {
-        toast.success("Design saved successfully");
-      }
-      navigate("/flimplate_dashboard");
+      const done = await flow.save({
+        unique_id: design.unique_id,
+        components: Object.fromEntries(
+          names.map((n) => {
+            const print = printed.includes(n);
+            return [
+              n,
+              {
+                filmAvailable: (print && parts[n].filmAvailable) || "",
+                filmPlateNo: print ? text(parts[n].filmPlateNo) : "",
+              },
+            ];
+          }),
+        ),
+        flim_plate_status: status,
+        flimplate_pending_reason: { pending_reason: reason },
+      });
+      if (!done) return;
+      setDirty(false);
+      toast.success(status === 1 ? "Saved as pending" : "Sent to Planning");
+      if (next) return openNext(design.unique_id);
+      navigate(place.list, { replace: true });
     } catch (error) {
-      const errorMessage = error.response?.data?.error || error.message;
-      toast.error(errorMessage);
+      toast.error(
+        error.response?.data?.message || "Could not save the order. Try again.",
+      );
     }
-  };
-
-  const handleCancel = () => {
-    navigate("/flimplate_dashboard");
-  };
-
-  const hasEntries = (obj) => Object.keys(obj || {}).length > 0;
-
-  const renderFields = (data) =>
-    Object.entries(data || {}).map(([key, val]) => (
-      <Grid size={6} key={key}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Typography sx={{ minWidth: 120 }}>
-            {key === "Other" ? val.name : named(key, pmDetails)}
-          </Typography>
-          <TextField
-            size="small"
-            value={key === "Other" ? val.count : val}
-            sx={{ width: 50 }}
-            disabled
-          />
-        </Stack>
-      </Grid>
-    ));
-
-  const insideColor = pmDetails?.coating?.insideColor || {};
-  const outsideColor = pmDetails?.coating?.outsideColor || {};
-  const normalColor = pmDetails?.printingColor?.normalColor || {};
-  const splColor = pmDetails?.printingColor?.splColor || {};
-  const varnishData = pmDetails?.varnish?.varnish || {};
-
-  const hasCoating = hasEntries(insideColor) || hasEntries(outsideColor);
-  const hasPrintingColor = hasEntries(normalColor) || hasEntries(splColor);
-  const hasVarnish = hasEntries(varnishData);
+  }
+  function submit(next) {
+    if (!names.length) return toast.error("This order has no components");
+    setChecked(true);
+    const name = printed.find((n) => !ready.includes(n));
+    if (!name) return save(2, saved, next);
+    const [field] = Object.keys(problems(parts[name]));
+    const node = document.getElementById("fp-" + name + "-" + field);
+    node?.focus();
+    node?.scrollIntoView({ block: "center" });
+    toast.error(
+      parts[name].filmAvailable === "No"
+        ? "The film of " + name + " is not ready. Save the order as pending."
+        : "Check the details of " + name,
+    );
+  }
 
   return (
-    <Box>
-      <Box>
-        <OrderEditor
-          flow={flow}
-          stage="film"
-          order={formData}
-          design={design}
-          headers={headers}
-          unique_id={design?.unique_id}
-          onCancel={handleCancel}
-          onPending={() => setOpenPending(true)}
-          onSubmit={() => handleSubmit("FINAL")}
-        >
-          {Object.entries(components)
-            .filter(([key]) =>
-              Object.keys(design?.components || {}).includes(key),
-            )
-            .map(([key, component]) => (
-              <ComponentRow
-                key={key}
-                component={component}
-                name={key}
-                onViewFile={handleViewFile}
-                onChangeField={handleComponentChange}
-                onViewPMDetails={handleViewPMDetails}
-                totalQty={design?.item_quantity}
-              />
-            ))}
-        </OrderEditor>
-
-        {drawing.viewer}
-
-        {/* Printing Manager Modal */}
-        <Dialog
-          className="ne-dialog"
-          open={openPMModal}
-          onClose={() => setOpenPMModal(false)}
-          fullWidth
-          maxWidth="md"
-          PaperProps={{ sx: { borderRadius: "10px" } }}
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Typography variant="h6" fontWeight="bold" color="text.primary">
-              Printing Manager Details
-            </Typography>
-
-            <IconButton onClick={() => setOpenPMModal(false)}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-
-          <DialogContent dividers>
-            <Stack spacing={2}>
-              {[
-                ["Coating", pmDetails?.coating],
-                ["Print colour", pmDetails?.printingColor],
-                ["Varnish", pmDetails?.varnish],
-              ].map(
-                ([label, spec]) =>
-                  spec?.none && (
-                    <Typography key={label}>{label}: Not needed</Typography>
-                  ),
-              )}
-              {/* COATING */}
-              {hasCoating && (
-                <>
-                  <Typography
-                    color="primary"
-                    variant="subtitle1"
-                    sx={{ fontSize: 18, fontWeight: "bold" }}
-                  >
-                    Coating
-                  </Typography>
-
-                  {hasEntries(insideColor) && (
-                    <>
-                      <Typography variant="body1" fontWeight="bold">
-                        Inside :
-                      </Typography>
-                      <Grid container spacing={2}>
-                        {renderFields(insideColor)}
-                      </Grid>
-                    </>
-                  )}
-
-                  {hasEntries(outsideColor) && (
-                    <>
-                      <Typography variant="body1" fontWeight="bold">
-                        Outside :
-                      </Typography>
-                      <Grid container spacing={2}>
-                        {renderFields(outsideColor)}
-                      </Grid>
-                    </>
-                  )}
-                </>
-              )}
-
-              {/* PRINTING COLOR */}
-              {hasPrintingColor && (
-                <>
-                  <Typography
-                    color="primary"
-                    variant="subtitle1"
-                    sx={{ fontSize: 18, fontWeight: "bold" }}
-                  >
-                    Printing Color
-                  </Typography>
-
-                  {hasEntries(normalColor) && (
-                    <>
-                      <Typography variant="body1" fontWeight="bold">
-                        Normal :
-                      </Typography>
-                      <Grid container spacing={2}>
-                        {renderFields(normalColor)}
-                      </Grid>
-                    </>
-                  )}
-
-                  {hasEntries(splColor) && (
-                    <>
-                      <Typography variant="body1" fontWeight="bold">
-                        Special :
-                      </Typography>
-                      <Grid container spacing={2}>
-                        {renderFields(splColor)}
-                      </Grid>
-                    </>
-                  )}
-                </>
-              )}
-
-              {/* VARNISH */}
-              {hasVarnish && (
-                <>
-                  <Typography
-                    color="primary"
-                    variant="subtitle1"
-                    sx={{ fontSize: 18, fontWeight: "bold" }}
-                  >
-                    Varnish
-                  </Typography>
-                  <Grid container spacing={2}>
-                    {renderFields(varnishData)}
-                  </Grid>
-                </>
-              )}
-            </Stack>
-          </DialogContent>
-        </Dialog>
-
-        {/* Pending Dialog */}
-        <Dialog
-          className="ne-dialog"
-          open={openPending}
-          onClose={() => setOpenPending(false)}
-          maxWidth="sm"
-          fullWidth
-          PaperProps={{ sx: { borderRadius: "10px" } }}
-        >
-          <DialogTitle
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-            }}
-          >
-            <Typography variant="h6" fontWeight="bold" color="text.primary">
-              Pending
-            </Typography>
-
-            <IconButton
-              aria-label="Close"
-              onClick={() => setOpenPending(false)}
-              sx={{ color: "#3b3b3b" }}
-            >
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-
-          <DialogContent dividers>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 5 }}>
-                <Typography>Reason for Pending</Typography>
-              </Grid>
-              <Grid size={{ xs: 12, sm: 7 }}>
-                <Select
-                  inputProps={{ "aria-label": "Pending reason" }}
-                  fullWidth
-                  size="small"
-                  value={pendingData?.reason ?? ""}
-                  displayEmpty
-                  onChange={(e) =>
-                    setPendingData({
-                      ...pendingData,
-                      reason: e.target.value,
-                    })
-                  }
-                >
-                  <MenuItem value="" disabled>
-                    Select
-                  </MenuItem>
-
-                  {pendingReasons.map((reason) => (
-                    <MenuItem key={reason} value={reason}>
-                      {reason}
-                    </MenuItem>
-                  ))}
-                  <MenuItem value="Others">Others</MenuItem>
-                </Select>
-              </Grid>
-
-              {pendingData.reason === "Others" && (
-                <>
-                  <Grid size={{ xs: 12, sm: 5 }}>
-                    <Typography>Enter Reason</Typography>
-                  </Grid>
-
-                  <Grid size={{ xs: 12, sm: 7 }}>
-                    <TextField
-                      autoFocus
-                      fullWidth
-                      size="small"
-                      multiline
-                      rows={3}
-                      placeholder="Enter Pending Reason"
-                      value={pendingData?.otherReason}
-                      onChange={(e) =>
-                        setPendingData({
-                          ...pendingData,
-                          otherReason: e.target.value,
-                        })
-                      }
-                    />
-                  </Grid>
-                </>
-              )}
-            </Grid>
-          </DialogContent>
-
-          <DialogActions
-            sx={{
-              justifyContent: "flex-end",
-              p: 2,
-              gap: 2,
-            }}
-          >
-            <Button
-              variant="outlined"
-              color="inherit"
-              onClick={() => setOpenPending(false)}
-              sx={{ minWidth: 100 }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => {
-                if (!pendingData?.reason) {
-                  toast.error("Please Select Pending Reason");
-                  return;
-                }
-
-                if (
-                  pendingData.reason === "Others" &&
-                  !pendingData.otherReason.trim()
-                ) {
-                  toast.error("Please Enter Pending Reason");
-                  return;
-                }
-
-                setOpenPending(false);
-                handleSubmit("PENDING");
-              }}
-            >
-              Save
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Box>
-    </Box>
+    <div className="ss-page d7 d7-form">
+      <OrderHead title="Film plate" home={place.list} />
+      <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
+      <OrderTop
+        order={design}
+        status={design.flim_plate_status}
+        artwork={artwork}
+      />
+      <FilmTable
+        names={names}
+        parts={parts}
+        quantity={design.item_quantity}
+        errorsOf={(n) => (checked ? problems(parts[n]) : {})}
+        last={last}
+        locked={locked}
+        edit={(n, value) => {
+          setDirty(true);
+          setParts((p) => ({ ...p, [n]: { ...p[n], ...value } }));
+        }}
+        view={drawing.view}
+      />
+      <OrderFoot
+        flow={flow}
+        note={
+          locked
+            ? ""
+            : printed.length
+              ? ready.length + " of " + printed.length + " ready"
+              : "No film or plate needed"
+        }
+        onCancel={() => canLeave() && navigate(place.list, { replace: dirty })}
+        onPending={() => setPending(true)}
+        onSubmit={() => submit(false)}
+        onNext={locked && !flow.busy ? undefined : () => submit(true)}
+      />
+      {drawing.viewer}
+      {pending && (
+        <PendingDialog
+          reasons={reasons}
+          value={saved || (missing ? reasons[0] : "")}
+          onClose={() => setPending(false)}
+          onSave={(reason) => {
+            setPending(false);
+            save(1, reason);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
-export default EditFlimPlate;
+export default function EditFlimPlate() {
+  const { state, pathname } = useLocation();
+  if (!state?.design) return <Navigate to={place.list} replace />;
+  // The earlier design stays available for comparison.
+  if (pathname.endsWith("_old")) return <EditFlimPlateOld />;
+  return <FilmPlate design={state.design} />;
+}
