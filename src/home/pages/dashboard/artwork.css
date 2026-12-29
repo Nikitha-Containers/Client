@@ -1,0 +1,40 @@
+.aw-button {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 320px;
+}
+.aw-button > span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #54687c;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-notice.aw-notice {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.aw-notice .MuiAlert-message {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aw-notice .MuiAlert-action {
+  gap: 6px;
+  padding-top: 0;
+  margin-right: 0;
+}
+@media (max-width: 700px) {
+  .aw-button {
+    align-items: flex-start;
+  }
+  .aw-button .MuiButton-root {
+    margin-left: 0;
+  }
+}

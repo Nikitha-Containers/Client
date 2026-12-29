@@ -1,0 +1,178 @@
+/* 3D view inside the order summary panel. */
+.ss-page .od-summary.solid {
+  padding: 0;
+  overflow: hidden;
+}
+.od-summary.solid .od-title {
+  padding: 18px 20px;
+}
+.od-summary.solid .od-numbers {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 0;
+}
+.od-summary.solid .od-short {
+  margin: 0;
+  padding: 0 20px 16px;
+}
+.od-summary.solid .od-flat {
+  display: none;
+}
+.ot-loading {
+  height: 380px;
+  background: #eaf1f7;
+}
+.ot-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border-block: 1px solid #dce5ed;
+}
+.ot-scene {
+  position: relative;
+  min-width: 0;
+  background: #eaf1f7;
+}
+.ot-scene canvas {
+  display: block;
+  width: 100%;
+  height: 400px;
+  cursor: grab;
+}
+.ot-tag {
+  position: absolute;
+  top: 14px;
+  left: 20px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: #004f82;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+/* Keeps its space while the full process plays, so the page does not jump. */
+.ot-info .ot-hold {
+  visibility: hidden;
+}
+.ot-scene canvas:active {
+  cursor: grabbing;
+}
+.ss-page .ot-scene p {
+  padding: 0 20px 12px;
+  font-size: 12px;
+  color: #54687c;
+}
+.ot-info {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-left: 1px solid #dce5ed;
+  min-width: 0;
+}
+.od-page .ot-info h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.ss-page .ot-status {
+  font-weight: 600;
+  color: #7a4a00;
+}
+.ss-page .ot-status.done {
+  color: #0b6b4c;
+}
+.ss-page .ot-status.stopped {
+  color: #9a3412;
+}
+.ot-info dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 14px 0;
+}
+.ss-page .ot-news {
+  margin: auto 0 10px;
+  min-height: 1.45em;
+  font-weight: 600;
+  color: #004f82;
+}
+.ot-steps {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  padding: 14px 20px 12px;
+}
+.ot-steps button {
+  display: flex;
+  flex-direction: column;
+  min-height: 60px;
+  padding: 8px 6px;
+  border: 0;
+  border-top: 5px solid #dfe7ee;
+  border-radius: 0 0 6px 6px;
+  background: none;
+  color: #54687c;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.ot-steps button:hover {
+  background: #f4f8fb;
+}
+.ot-steps .done {
+  border-color: #0072bc;
+  color: #152b42;
+}
+.ot-steps .now {
+  border-color: #7cc0ec;
+  color: #004f82;
+  font-weight: 700;
+}
+.ot-steps span {
+  font-weight: 400;
+}
+.ot-steps button[aria-pressed="true"] {
+  background: #e6f2fb;
+}
+@container ss (max-width: 960px) {
+  .ot-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ot-scene canvas {
+    height: 330px;
+  }
+  .ot-info {
+    border-left: 0;
+    border-top: 1px solid #dce5ed;
+  }
+  .ot-info dl {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+@container ss (max-width: 700px) {
+  .ot-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-inline: 14px;
+  }
+  .ot-scene canvas {
+    height: 260px;
+  }
+  .ot-info,
+  .od-summary.solid .od-title,
+  .od-summary.solid .od-numbers {
+    padding: 14px;
+  }
+}
+@media print {
+  .ss-page .od-summary.solid .od-title,
+  .ss-page .od-summary.solid .od-numbers {
+    padding: 8px 0;
+  }
+  .od-summary.solid .od-steps.od-flat {
+    display: grid;
+  }
+  .od-summary.solid .od-stage.od-flat {
+    display: flex;
+  }
+}

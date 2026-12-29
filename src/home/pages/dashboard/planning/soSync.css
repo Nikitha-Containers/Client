@@ -1,0 +1,723 @@
+/* Sync with SO. Sizes follow the page's own width, so an open or closed
+   side menu gives the right layout on laptop, tablet and phone. */
+.ss-page {
+  container: ss / inline-size;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: calc(100vh - 60px);
+  background: #f4f7fa;
+}
+.ss-page,
+.ss-dialog .MuiDialog-paper,
+.np-review .MuiDialog-paper {
+  color: #152b42;
+  font: 14px/1.45 Inter, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ss-page:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 28px;
+}
+.ss-page > * {
+  width: 100%;
+  min-width: 0;
+}
+.ss-page h1,
+.ss-page h2,
+.ss-page p {
+  margin: 0;
+  font-family: inherit;
+  color: inherit;
+}
+.ss-page h1 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+.ss-page h2 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.ss-page small {
+  font-size: 12px;
+  color: #54687c;
+}
+.ss-page .ss-muted,
+.ss-dialog .ss-muted {
+  color: #54687c;
+}
+.ss-dialog .ss-problem,
+.ss-page .ss-late {
+  color: #9a3412;
+}
+.ss-page .ss-late,
+.ss-page .ss-wait {
+  font-weight: 600;
+}
+.ss-page .ss-wait {
+  color: #7a4a00;
+}
+.ss-page .ss-cancelled {
+  color: #9a3412;
+  font-weight: 600;
+}
+.ss-page button {
+  font-family: inherit;
+}
+.ss-page .MuiButton-root,
+.ss-dialog .MuiButton-root {
+  min-height: 44px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+.ss-page .MuiButton-outlined:not(:disabled) {
+  background: #fff;
+  color: #152b42;
+  border-color: #b9c9d7;
+}
+.ss-page .MuiButton-outlined:not(:disabled):hover {
+  background: #f0f6fb;
+}
+.ss-page .MuiButton-contained:not(:disabled),
+.ss-dialog .MuiButton-containedPrimary:not(:disabled) {
+  background: #004f82;
+}
+.ss-page .MuiButton-contained:not(:disabled):hover,
+.ss-dialog .MuiButton-containedPrimary:not(:disabled):hover {
+  background: #003d66;
+}
+.ss-page .MuiButton-text {
+  color: #0067a9;
+}
+.ss-page button:focus-visible {
+  outline: 3px solid #7cc0ec;
+  outline-offset: 2px;
+}
+.ss-panel {
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #dce5ed;
+  border-radius: 10px;
+}
+.ss-link {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0067a9;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-link:hover {
+  text-decoration: underline;
+}
+.ss-link.ss-quiet {
+  color: #54687c;
+}
+.ss-head,
+.ss-days-head,
+.ss-day-detail,
+.ss-buttons,
+.ss-tools,
+.ss-legend,
+.ss-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ss-head,
+.ss-days-head,
+.ss-day-detail {
+  justify-content: space-between;
+}
+.ss-head .ss-muted {
+  margin-top: 6px;
+}
+
+/* Date strip */
+.ss-days {
+  box-sizing: border-box;
+  padding: 18px 20px;
+}
+.ss-legend {
+  gap: 6px 16px;
+  font-size: 12px;
+  color: #54687c;
+}
+.ss-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -2px;
+  box-sizing: border-box;
+  background: #cfe6f6;
+}
+.ss-legend .empty::before {
+  background: #e6ecf2;
+}
+.ss-legend .none::before {
+  background: #fff;
+  border: 1px dashed #7c90a3;
+}
+.ss-legend .failed::before {
+  background: #9a3412;
+}
+.ss-strip {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.ss-strip button {
+  min-height: 74px;
+  min-width: 0;
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #cfe6f6;
+  color: #0b3a5c;
+  cursor: pointer;
+}
+.ss-strip span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ss-strip i {
+  font-style: normal;
+}
+.ss-strip b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.ss-strip .empty {
+  background: #eef2f6;
+  color: #54687c;
+}
+.ss-strip .none {
+  background: #fff;
+  border: 1px dashed #7c90a3;
+  color: #54687c;
+}
+.ss-strip .failed {
+  background: #9a3412;
+  color: #fff;
+}
+.ss-strip button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #004f82;
+}
+.ss-strip .syncing {
+  outline: 2px dashed #0072bc;
+  outline-offset: 2px;
+}
+.ss-day-detail {
+  min-height: 44px;
+  padding-top: 14px;
+  border-top: 1px solid #e4ebf1;
+}
+.ss-day-detail > p,
+.ss-progress {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ss-progress .MuiLinearProgress-root {
+  margin-top: 8px;
+  max-width: 420px;
+  border-radius: 3px;
+}
+
+/* Decisions */
+.ss-page ul,
+.ss-dialog .ss-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ss-page .ss-decisions {
+  margin: 12px 0 4px;
+  background: #fff9ed;
+  border: 1px solid #ebcb8b;
+  border-radius: 10px;
+}
+.ss-decisions li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(150px, 0.7fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 14px 24px;
+  padding: 16px 20px;
+}
+.ss-decisions li + li {
+  border-top: 1px solid #f0dbb0;
+}
+.ss-who {
+  color: #54687c;
+  overflow-wrap: anywhere;
+}
+.ss-who b {
+  display: block;
+  color: #152b42;
+}
+.ss-change span {
+  font-size: 20px;
+  color: #54687c;
+}
+.ss-change span b {
+  color: #152b42;
+}
+.ss-page .ss-change small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #7a4a00;
+}
+.ss-choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Order lines */
+.ss-tools {
+  margin-bottom: 12px;
+}
+.ss-tools h2 {
+  margin-right: auto;
+}
+.ss-page .MuiOutlinedInput-root {
+  min-height: 44px;
+  background: #fff;
+  font: inherit;
+}
+.ss-search {
+  width: 230px;
+}
+.ss-select {
+  width: 160px;
+}
+.ss-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+}
+.ss-tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #43576c;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ss-tabs button:hover {
+  background: #f4f7fa;
+}
+.ss-tabs .late {
+  color: #9a3412;
+}
+.ss-tabs button[aria-pressed="true"] {
+  background: #e6f2fb;
+  color: #004f82;
+  font-weight: 600;
+}
+.ss-tabs b {
+  font-weight: inherit;
+}
+.ss-loading {
+  height: 4px;
+  border-top: 1px solid #dce5ed;
+}
+.ss-lines {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ss-lines th,
+.ss-lines td {
+  padding: 12px 14px;
+  font-weight: 400;
+  vertical-align: middle;
+  border-bottom: 1px solid #e4ebf1;
+}
+.ss-lines thead th {
+  padding-block: 10px;
+  background: #f8fafc;
+  color: #54687c;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ss-lines small {
+  display: block;
+}
+.ss-lines .ss-stage span small {
+  display: inline-block;
+  white-space: nowrap;
+}
+.ss-lines .c-so,
+.ss-lines .c-due,
+.ss-lines .c-qty {
+  white-space: nowrap;
+}
+.ss-lines .c-item,
+.ss-lines .c-customer {
+  overflow-wrap: break-word;
+}
+.ss-lines .c-qty,
+.ss-lines thead th:nth-last-child(4) {
+  text-align: right;
+  font-weight: 600;
+}
+.ss-lines .ss-unit {
+  display: none;
+}
+.ss-lines .ss-link {
+  min-height: 44px;
+}
+.ss-lines .c-stage {
+  width: 150px;
+}
+.ss-lines .ss-stage .ss-link {
+  min-height: 28px;
+  font-size: 12px;
+}
+.ss-lines progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  appearance: none;
+  background: #dfe7ee;
+}
+.ss-lines progress::-webkit-progress-bar {
+  background: #dfe7ee;
+}
+.ss-lines progress::-webkit-progress-value {
+  background: #0072bc;
+}
+.ss-lines progress::-moz-progress-bar {
+  background: #0072bc;
+}
+.ss-none {
+  padding: 32px 20px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.ss-foot {
+  padding: 4px 8px 4px 16px;
+}
+.ss-foot .ss-muted {
+  margin-right: auto;
+}
+
+/* Customer groups */
+.ss-groups > li {
+  border-bottom: 1px solid #e4ebf1;
+}
+.ss-group {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 80px 120px 170px;
+  align-items: center;
+  gap: 6px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-group:hover,
+.ss-group[aria-expanded="true"] {
+  background: #f7fbff;
+}
+.ss-caret {
+  width: 7px;
+  height: 7px;
+  border: solid #0067a9;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.ss-group[aria-expanded="true"] .ss-caret {
+  transform: rotate(45deg);
+}
+.ss-name {
+  overflow-wrap: anywhere;
+}
+.ss-name small {
+  display: block;
+}
+.ss-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: flex-end;
+}
+
+/* Tablet, and laptop with the side menu open */
+@container ss (max-width: 960px) {
+  .ss-strip span {
+    text-align: center;
+    line-height: 1.25;
+  }
+  .ss-strip i {
+    display: block;
+  }
+  .ss-decisions li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ss-choose {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .ss-tools h2 {
+    width: 100%;
+  }
+  .ss-search {
+    flex: 1 1 200px;
+  }
+  .ss-lines th,
+  .ss-lines td {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .ss-lines .c-stage {
+    width: 120px;
+  }
+}
+
+/* Small tablet and phone: each line becomes a card */
+@container ss (max-width: 700px) {
+  .ss-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .ss-strip button {
+    min-height: 60px;
+  }
+  .ss-lines,
+  .ss-lines tbody {
+    display: block;
+  }
+  .ss-lines thead {
+    display: none;
+  }
+  .ss-lines tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "so qty"
+      "customer customer"
+      "item item"
+      "stage due"
+      "stage action";
+    gap: 2px 16px;
+    padding: 12px 16px 6px;
+    border-bottom: 1px solid #e4ebf1;
+  }
+  .ss-lines.grouped tr {
+    grid-template-areas: "so qty" "item item" "stage due" "stage action";
+  }
+  .ss-lines th,
+  .ss-lines td {
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+  }
+  .ss-lines .c-so {
+    grid-area: so;
+  }
+  .ss-lines .c-customer {
+    grid-area: customer;
+    font-weight: 600;
+  }
+  .ss-lines .c-item {
+    grid-area: item;
+    font-size: 13px;
+  }
+  .ss-lines .c-qty {
+    grid-area: qty;
+    align-self: center;
+  }
+  .ss-lines .c-stage {
+    grid-area: stage;
+    width: auto;
+    max-width: 220px;
+    margin-top: 10px;
+  }
+  .ss-lines .c-due {
+    grid-area: due;
+    margin-top: 10px;
+    text-align: right;
+    font-size: 13px;
+  }
+  .ss-lines .c-action {
+    grid-area: action;
+    text-align: right;
+  }
+  .ss-lines .ss-unit {
+    display: inline;
+    font-weight: 400;
+  }
+  .ss-group {
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+  }
+  .ss-group > span:nth-child(3) {
+    text-align: right;
+  }
+  .ss-group > span:nth-child(4) {
+    grid-column: 2;
+  }
+  .ss-foot {
+    padding: 10px 16px;
+  }
+  .ss-foot .MuiTablePagination-root {
+    width: 100%;
+  }
+  .ss-foot .MuiTablePagination-toolbar {
+    padding: 0;
+    flex-wrap: wrap;
+  }
+}
+@container ss (max-width: 520px) {
+  .ss-strip {
+    gap: 4px;
+  }
+  .ss-strip i {
+    display: none;
+  }
+  .ss-strip b {
+    font-size: 17px;
+  }
+  .ss-head > *,
+  .ss-buttons {
+    width: 100%;
+  }
+  .ss-buttons .MuiButton-root,
+  .ss-tools > .MuiButton-root {
+    flex: 1 1 0;
+    padding-inline: 8px;
+  }
+  .ss-search,
+  .ss-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .ss-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ss-decisions li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .ss-choose .MuiButton-root {
+    flex: 1 1 130px;
+    padding-inline: 8px;
+  }
+  .ss-choose small {
+    width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  .ss-page:not([hidden]) {
+    padding: 20px 14px 28px;
+    gap: 22px;
+  }
+  .ss-days {
+    padding: 14px;
+  }
+  .ss-dialog .MuiDialog-paper {
+    margin: 12px;
+    width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+  }
+}
+
+/* Dialogs open outside the page, so they carry their own rules */
+.ss-dialog .MuiDialogTitle-root {
+  font: 700 18px/1.4 Inter, Arial, sans-serif;
+}
+.ss-dialog .MuiDialogContent-root,
+.ss-dialog .MuiInputBase-root,
+.np-review .MuiDialogContent-root {
+  font-family: Inter, Arial, sans-serif;
+}
+.ss-dialog p {
+  margin: 0 0 14px;
+}
+.ss-dialog .MuiDialogActions-root {
+  padding: 12px 16px;
+}
+.ss-presets,
+.ss-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.ss-presets .MuiButton-root {
+  flex: 1 1 100px;
+  padding-inline: 8px;
+}
+.ss-range .MuiTextField-root {
+  flex: 1 1 140px;
+}
+.ss-range {
+  padding-top: 6px;
+}
+.ss-runs li {
+  padding: 12px 0;
+}
+.ss-runs li + li {
+  border-top: 1px solid #e4ebf1;
+}
+.ss-runs li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.ss-runs p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.ss-runs small {
+  margin-left: auto;
+  color: #54687c;
+}
+.ss-run {
+  font-weight: 600;
+  color: #0b6b4c;
+}
+.ss-run.failed {
+  color: #9a3412;
+}
+.ss-run.running {
+  color: #0067a9;
+}

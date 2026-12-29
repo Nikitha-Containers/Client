@@ -5,13 +5,17 @@ import server from "../server/server";
 
 const empty = { total: 0, active: 0, cancelled: 0, totalQty: 0 };
 
-export default function useOrderPage(endpoint = "/sap/orders") {
+export default function useOrderPage(
+  endpoint = "/sap/orders",
+  initial = {},
+) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({
     page: 1,
     size: 25,
     status: "all",
     q: "",
+    ...initial,
   });
   const [result, setResult] = useState({ data: [], stats: empty, count: 0 });
   const [loading, setLoading] = useState(true);
@@ -98,6 +102,8 @@ export default function useOrderPage(endpoint = "/sap/orders") {
     }
   };
   return {
+    query,
+    update: (changes) => setQuery((p) => ({ ...p, ...changes, page: 1 })),
     snapshot: result,
     view: query.view || "customers",
     stage: query.stage || "",

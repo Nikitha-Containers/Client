@@ -18,6 +18,8 @@ import Pending from "@mui/icons-material/Schedule";
 import Review from "@mui/icons-material/Sync";
 import Order from "@mui/icons-material/ReceiptLong";
 import Handover from "@mui/icons-material/ForwardToInbox";
+import Artwork from "@mui/icons-material/ImageOutlined";
+import { toast } from "react-toastify";
 import server from "../../server/server";
 import socket from "../../server/socket";
 import OrderTracking from "../pages/dashboard/OrderTracking";
@@ -29,6 +31,8 @@ const icons = {
   sap: Review,
   new: Order,
   handover: Handover,
+  artwork: Artwork,
+  artwork_sap: Artwork,
 };
 const stamp = (at) =>
   new Date(at).toLocaleString("en-IN", {
@@ -122,7 +126,20 @@ export default function AlertBell({ access }) {
     setOpen(false);
     if (item.kind === "sap")
       navigate("/sync_with_so", { state: { alertReview: item.lineId } });
-    else if (access === "Admin") navigate("/management_dashboard");
+    else if (item.kind === "artwork_sap")
+      navigate("/artwork_uploads?order=" + encodeURIComponent(item.lineId));
+    else if (item.kind === "artwork" && access === "Designing") {
+      // Designing sees the artwork on the order itself.
+      const id = item.lineId;
+      try {
+        const { data } = await server.get(
+          "/design/detail/" + encodeURIComponent(id),
+        );
+        navigate("/edit_design", { state: { ...data, unique_id: id } });
+      } catch {
+        toast.error("Unable to open order. Try again.");
+      }
+    } else if (access === "Admin") navigate("/management_dashboard");
     else
       track({
         unique_id: item.lineId,
@@ -242,7 +259,10 @@ export default function AlertBell({ access }) {
                     {stamp(item.at)} ·{" "}
                     {item.kind === "sap"
                       ? "Review change"
-                      : access === "Admin"
+                      : item.kind === "artwork_sap" ||
+                          (item.kind === "artwork" && access === "Designing")
+                        ? "View artwork"
+                        : access === "Admin"
                         ? "View management"
                         : "Track order"}
                   </small>

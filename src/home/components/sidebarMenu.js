@@ -9,6 +9,7 @@ import EngineeringRoundedIcon from "@mui/icons-material/EngineeringRounded";
 import DashboardCustomizeRoundedIcon from "@mui/icons-material/DashboardCustomizeRounded";
 import StoreRoundedIcon from "@mui/icons-material/StoreRounded";
 import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import EditCalendarRoundedIcon from "@mui/icons-material/EditCalendarRounded";
 
 export const SIDEBAR_MENU = {
@@ -91,6 +92,12 @@ export const SIDEBAR_MENU = {
       path: "/machine_calendar",
       icon: EditCalendarRoundedIcon,
       key: "Machine Calendar",
+    },
+    {
+      label: "Artwork",
+      path: "/artwork_uploads",
+      icon: ImageOutlinedIcon,
+      key: "Artwork",
     },
   ],
 

@@ -1,20 +1,18 @@
 import TextField from "@mui/material/TextField";
 import WorkflowNotice from "../WorkflowNotice";
 import useWorkflow from "../useWorkflow";
-import ProtectedImage from "../../../components/ProtectedImage";
+import { ArtworkButton, ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Box, Modal, Button, Select, MenuItem } from "@mui/material";
+import { Button, Select, MenuItem } from "@mui/material";
 
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import "./planning.css";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
 import { toast } from "react-toastify";
 
 import "../../../pages/pagestyle.scss";
-import server from "../../../../server/server";
 
 import {
   MemoComponentRow,
@@ -159,8 +157,8 @@ function EditPlan() {
   }, [design, navigate]);
 
   const [components, setComponents] = useState({});
-  const [open, setOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState("");
+  const drawing = useDrawing(design);
+  const artwork = useArtwork(design?.unique_id);
   const [openPending, setOpenPending] = useState(false);
   const [pendingData, setPendingData] = useState({
     reason: "",
@@ -269,12 +267,6 @@ function EditPlan() {
     });
   }, [design]);
 
-  useEffect(() => {
-    return () => {
-      if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    };
-  }, [currentImage]);
-
   // User Shift Order
 
   const usedShiftMap = useMemo(() => {
@@ -311,34 +303,9 @@ function EditPlan() {
     [components, design],
   );
 
-  const openImageModal = (url) => {
-    setCurrentImage(url);
-    setOpen(true);
-  };
-
   const handleViewFile = (componentName) => {
-    const { file } = components[componentName];
-    if (!file) return;
-    const url =
-      file instanceof File
-        ? URL.createObjectURL(file)
-        : file.startsWith("http")
-          ? file
-          : `${server?.defaults?.imageURL}/uploads/${file}`;
-    openImageModal(url);
-  };
-
-  const handleArtworkView = () => {
-    if (!design?.file_name || !design?.file_ext) return;
-    openImageModal(
-      `${server?.defaults?.imageURL}/artworkImages/${encodeURIComponent(design.file_name)}.${design.file_ext}`,
-    );
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    setCurrentImage("");
+    const component = components[componentName];
+    drawing.view(component?.file, componentName);
   };
 
   const validatePending = () => {
@@ -539,13 +506,7 @@ function EditPlan() {
           </Link>
           <h1>Production planning</h1>
           <div>
-            <Button
-              variant="outlined"
-              startIcon={<VisibilityIcon />}
-              onClick={handleArtworkView}
-            >
-              Artwork
-            </Button>
+            <ArtworkButton artwork={artwork} />
             {sessionStorage
               .getItem("sidemenus")
               ?.split(",")
@@ -560,6 +521,7 @@ function EditPlan() {
           </div>
         </header>
         <WorkflowNotice flow={flow} />
+        <ArtworkNotice artwork={artwork} />
         {capacity.error && (
           <div role="alert">
             Machine availability unavailable.{" "}
@@ -639,33 +601,7 @@ function EditPlan() {
           "varnish",
         )}
 
-        {/* Image / artwork preview */}
-        <Modal open={open} onClose={handleClose}>
-          <Box
-            sx={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-              outline: 0,
-              maxWidth: "90vw",
-              maxHeight: "90vh",
-              overflow: "auto",
-              width: "min(900px,90vw)",
-            }}
-          >
-            <ProtectedImage
-              src={currentImage}
-              alt="preview"
-              style={{
-                width: "100%",
-                height: "auto",
-                borderRadius: "8px",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-              }}
-            />
-          </Box>
-        </Modal>
+        {drawing.viewer}
 
         {/* Pending dialog */}
         <PendingDialog

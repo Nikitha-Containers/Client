@@ -1,0 +1,152 @@
+.fv-paper.fv-paper {
+  width: min(1400px, calc(100vw - 48px));
+  height: calc(100dvh - 48px);
+  max-height: none;
+  margin: 24px;
+  border-radius: 10px;
+}
+.fv {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-family: Inter, sans-serif;
+  color: #1b2f42;
+}
+.fv header,
+.fv footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 20px;
+}
+.fv footer {
+  padding: 10px 20px;
+  border-top: 1px solid #dbe5ed;
+}
+.fv-title {
+  min-width: 0;
+}
+.fv-title h2 {
+  margin: 0;
+  font: 650 17px/1.3 Inter, sans-serif;
+}
+.fv-title span {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #54687c;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fv-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 20px 10px;
+  overflow-x: auto;
+}
+.fv-tabs button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font: 600 14px Inter, sans-serif;
+  color: #405870;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+.fv-tabs button:hover {
+  background: #f1f5f9;
+}
+.fv-tabs button[aria-pressed="true"] {
+  color: #075d96;
+  background: #e4f1fb;
+}
+.fv-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #e9eff4;
+}
+.fv-body > p {
+  max-width: 46ch;
+  padding: 24px;
+  margin: 0 auto;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.fv-body > p .MuiButton-root {
+  margin-top: 12px;
+  background: white;
+}
+.fv-area {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  touch-action: none;
+}
+.fv-area::-webkit-scrollbar {
+  display: none;
+}
+.fv-area:focus-visible {
+  outline: 2px solid #0072bc;
+  outline-offset: -2px;
+}
+.fv-area.fv-zoomed {
+  cursor: grab;
+}
+.fv-area.fv-zoomed:active {
+  cursor: grabbing;
+}
+.fv-area img {
+  flex: none;
+  max-width: none;
+  margin: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.fv-zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.fv-zoom output {
+  min-width: 54px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .fv-paper.fv-paper {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .fv header {
+    padding-left: 16px;
+  }
+  .fv-tabs {
+    padding: 0 12px 10px;
+  }
+  .fv footer {
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    padding: 8px 12px 12px;
+  }
+  .fv-zoom .MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+  }
+  .fv-download.fv-download {
+    width: 100%;
+    min-height: 44px;
+  }
+}

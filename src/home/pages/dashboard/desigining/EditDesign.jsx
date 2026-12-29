@@ -1,5 +1,5 @@
 import useWorkflow from "../useWorkflow";
-import ProtectedImage from "../../../components/ProtectedImage";
+import { useDrawing } from "../Artwork";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -11,7 +11,6 @@ import {
   TextField,
   Select,
   Checkbox,
-  Modal,
   Dialog,
   DialogTitle,
   IconButton,
@@ -23,7 +22,6 @@ import SvgIcon from "@mui/material/SvgIcon";
 import { styled } from "@mui/material/styles";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../../pages/pagestyle.scss";
-import server from "../../../../server/server";
 import { toast } from "react-toastify";
 import CloseIcon from "@mui/icons-material/Close";
 
@@ -317,8 +315,7 @@ function EditDesign() {
     "SO Correction",
   ];
 
-  const [open, setOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState("");
+  const drawing = useDrawing(salesOrder);
   const [components, setComponents] = useState(initialComponentsState);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -356,22 +353,6 @@ function EditDesign() {
     });
   }, [design]);
 
-  useEffect(() => {
-    return () => {
-      if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    };
-  }, [currentImage]);
-
-  const handleOpen = () => setOpen(true);
-
-  const handleClose = () => {
-    setOpen(false);
-    if (currentImage) {
-      URL.revokeObjectURL(currentImage);
-      setCurrentImage("");
-    }
-  };
-
   const handleComponentChange = (componentName, field, value) => {
     setComponents((prev) => ({
       ...prev,
@@ -402,36 +383,8 @@ function EditDesign() {
   };
 
   const handleViewFile = (componentName) => {
-    const { file, fileObj } = components[componentName];
-    const fileToView = fileObj || file;
-
-    if (!fileToView) return;
-
-    let imageUrl;
-    if (fileToView instanceof File) {
-      imageUrl = URL.createObjectURL(fileToView);
-    } else if (typeof fileToView === "string") {
-      if (fileToView.startsWith("http")) {
-        imageUrl = fileToView;
-      } else if (fileToView.startsWith("/")) {
-        imageUrl = `${server?.defaults?.imageURL}${fileToView}`;
-      } else {
-        imageUrl = `${server?.defaults?.imageURL}/uploads/${fileToView}`;
-      }
-    }
-    setCurrentImage(imageUrl);
-    setOpen(true);
-  };
-
-  const handleArtworkView = () => {
-    if (!salesOrder?.file_name || !salesOrder?.file_ext) return;
-
-    const imageUrl = `${server.defaults.imageURL}/artworkImages/${encodeURIComponent(
-      salesOrder.file_name,
-    )}.${salesOrder.file_ext}`;
-
-    setCurrentImage(imageUrl);
-    setOpen(true);
+    const component = components[componentName];
+    drawing.view(component?.fileObj || component?.file, componentName);
   };
 
   const handleSubmit = async (type) => {
@@ -555,18 +508,6 @@ function EditDesign() {
     navigate("/designing_dashboard");
   };
 
-  const modalStyle = {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-    outline: 0,
-    maxWidth: "90vw",
-    maxHeight: "90vh",
-    overflow: "auto",
-    width: "min(900px, 90vw)",
-  };
-
   return (
     <Box>
       <Box>
@@ -575,7 +516,7 @@ function EditDesign() {
           stage="design"
           order={formData}
           headers={headers}
-          onArtwork={handleArtworkView}
+          unique_id={salesOrder?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
@@ -595,21 +536,7 @@ function EditDesign() {
           ))}
         </OrderEditor>
 
-        {/* File Preview Modal */}
-        <Modal open={open} onClose={handleClose}>
-          <Box sx={modalStyle}>
-            <ProtectedImage
-              src={currentImage}
-              alt="Image Not Available"
-              style={{
-                width: "100%",
-                height: "auto",
-                borderRadius: "8px",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-              }}
-            />
-          </Box>
-        </Modal>
+        {drawing.viewer}
       </Box>
 
       {/* Pending Dialouge */}
@@ -745,4 +672,8 @@ function EditDesign() {
 
 // Main Component End Here
 
-export default EditDesign;
+// Opening another order from a notification must start with a clean form.
+export default function EditDesignPage() {
+  const { key } = useLocation();
+  return <EditDesign key={key} />;
+}

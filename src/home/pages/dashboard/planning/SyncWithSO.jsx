@@ -1,82 +1,63 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import React, { useEffect, useState, useRef } from "react";
 import {
-  Button,
-  TextField,
-  MenuItem,
-  TablePagination,
-  LinearProgress,
   Alert,
+  Button,
   Dialog,
   DialogActions,
-  DialogTitle,
   DialogContent,
+  DialogTitle,
+  LinearProgress,
+  MenuItem,
+  TablePagination,
+  TextField,
 } from "@mui/material";
-import PeopleOutline from "@mui/icons-material/PeopleOutlined";
-import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
-import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
-import WarningAmber from "@mui/icons-material/WarningAmber";
-import ExpandMore from "@mui/icons-material/ExpandMore";
-import ChevronRight from "@mui/icons-material/ChevronRight";
-import Search from "@mui/icons-material/Search";
-import Event from "@mui/icons-material/Event";
-import Block from "@mui/icons-material/Block";
-import { Rows, Lines, Export } from "./BoardRows";
-import Order360 from "./Order360";
-import "./order360.css";
 import { toast } from "react-toastify";
 import server from "../../../../server/server";
 import useOrderPage from "../../../../API/useOrderPage";
-import SapControls from "./SapControls";
+import { Export } from "./BoardRows";
+import OrderDetails from "./OrderDetails";
 import SapReviews from "./SapReviews";
-import "./customerOrders.css";
+import SoDecisions from "./SoDecisions";
+import { LineTable, CustomerGroups } from "./SoLines";
+import DayStrip, {
+  DatesDialog,
+  HistoryDialog,
+  SyncStatus,
+  useSyncDays,
+} from "./SyncDays";
+import "./soSync.css";
 
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
-const views = {
-  customers: "Customer wise",
-  active: "Active",
-  today: "Today’s orders",
-  changes: "Updated today",
-  review: "Pending review",
-  overdue: "Overdue",
-  cancel: "Cancelled",
-  week: "Next 7 days",
-};
+const views = [
+  ["active", "Active"],
+  ["today", "New today"],
+  ["changes", "Changed today"],
+  ["overdue", "Overdue"],
+  ["week", "Due in 7 days"],
+  ["cancel", "Cancelled"],
+];
+const start = { view: "active", flat: "1" };
+
 export default function SyncWithSO() {
-  const {
-    filtered,
-    view,
-    stage,
-    selectView,
-    setStage,
-    stats,
-    matched,
-    page,
-    size,
-    setPage,
-    setSize,
-    search,
-    setSearch,
-    filterStatus,
-    setFilterStatus,
-    sync,
-    isSyncing,
-    refetch,
-    loading,
-    error,
-    snapshot,
-    lastSync,
-  } = useOrderPage("/sap/board");
+  const board = useOrderPage("/sap/board", start);
+  const { snapshot, stats, filtered, query, loading, error, refetch } = board;
+  const info = useSyncDays(board.isSyncing);
+  const [dialog, setDialog] = useState("");
+  const [target, setTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const restoring = target?.status === 0;
   const reviews = useRef(null);
-  const location = useLocation(),
-    navigate = useNavigate(),
-    root = useRef(null),
-    position = useRef(0);
-  const params = new URLSearchParams(location.search),
-    so = params.get("so"),
-    line = params.get("line");
+  const root = useRef(null);
+  const position = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const so = params.get("so");
+  const grouped = query.flat === "0";
+
+  // "Today", "Overdue" and "Due in 7 days" change at midnight in India.
   useEffect(() => {
-    const day = 86400000;
     let timer;
     const schedule = () => {
       timer = setTimeout(
@@ -84,12 +65,24 @@ export default function SyncWithSO() {
           refetch();
           schedule();
         },
-        day - ((Date.now() + 19800000) % day) + 1000,
+        86400000 - ((Date.now() + 19800000) % 86400000) + 1000,
       );
     };
     schedule();
     return () => clearTimeout(timer);
   }, [refetch]);
+  useEffect(() => {
+    const id = location.state?.alertReview;
+    if (typeof id === "string" && id) reviews.current?.show(id);
+  }, [location.key]);
+  useLayoutEffect(() => {
+    const main = root.current.closest("main");
+    const top = so ? 0 : position.current;
+    if (main) main.scrollTop = top;
+    window.scrollTo(0, top);
+  }, [so]);
+
+  const show = (id) => reviews.current?.show(id);
   const openOrder = (r) => {
     position.current =
       root.current.closest("main")?.scrollTop || window.scrollY;
@@ -98,351 +91,256 @@ export default function SyncWithSO() {
       { state: { fromBoard: true } },
     );
   };
-  React.useLayoutEffect(() => {
-    const main = root.current.closest("main");
-    const top = so ? 0 : position.current;
-    if (main) main.scrollTop = top;
-    window.scrollTo(0, top);
-  }, [so]);
   const back = () =>
     location.state?.fromBoard
       ? navigate(-1)
       : navigate(location.pathname, { replace: true });
-  useEffect(() => {
-    const id = location.state?.alertReview;
-    if (typeof id === "string" && id) reviews.current?.show(id);
-  }, [location.key]);
-  const [target, setTarget] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [expanded, setExpanded] = useState(null);
-  const key = JSON.stringify([snapshot.filters, page, size]);
-  const opened =
-    expanded?.key === key
-      ? expanded.keys
-      : filtered.slice(0, 1).map((g) => g.key);
-  const all =
-    filtered.length > 0 && filtered.every((g) => opened.includes(g.key));
-  const show = (id) => reviews.current?.show(id);
-  const toggle = (code) =>
-    setExpanded({
-      key,
-      keys: opened.includes(code)
-        ? opened.filter((k) => k !== code)
-        : [...opened, code],
-    });
-  const confirm = async () => {
+  const save = async () => {
     setSaving(true);
     try {
       await server.put("/salesorder/" + encodeURIComponent(target.unique_id), {
-        status: 0,
+        status: restoring ? 1 : 0,
       });
-      toast.success("Order line cancelled locally");
+      toast.success(restoring ? "Order line restored" : "Order line cancelled");
       setTarget(null);
       refetch();
-    } catch {
-      toast.error("Could not cancel order line");
+    } catch (e) {
+      toast.error(
+        e.response?.data?.message ||
+          (restoring
+            ? "Could not restore the order line"
+            : "Could not cancel the order line"),
+      );
+      if (e.response?.status === 409) {
+        setTarget(null);
+        refetch();
+      }
     } finally {
       setSaving(false);
     }
   };
+  const clear = () => {
+    board.setSearch("");
+    board.update({ q: "", stage: "" });
+  };
+  const stages = snapshot.stages || [];
+  // Rows and customer groups have different shapes. Wait for the matching reply.
+  const ready = filtered.length > 0 && !!filtered[0].key === grouped;
+  const table = { stages, view: query.view, show, change: setTarget, openOrder };
+
   return (
-    <section ref={root} className="so-customers">
+    <div ref={root}>
       <SapReviews reviewRef={reviews} onDecision={refetch} />
       {so && (
-        <Order360
+        <OrderDetails
           key={so}
           number={so}
-          initial={line}
+          selected={params.get("line")}
           back={back}
           show={show}
           refresh={snapshot}
         />
       )}
-      <div hidden={!!so}>
-        <div className="so-head">
+      <div className="ss-page" hidden={!!so}>
+        <header className="ss-head">
           <div>
             <h1>Sync with SO</h1>
-            <small>
-              Last SAP data change ·{" "}
-              {lastSync
-                ? new Date(lastSync).toLocaleString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                  }) + " IST"
-                : "—"}
-            </small>
+            <SyncStatus {...info} />
           </div>
-          <SapControls sync={sync} busy={isSyncing} />
-        </div>
-        <div className="board-cards" aria-label="All order line counts">
-          {[
-            ["active", "Active lines", Inventory2Outlined],
-            ["today", "Received today", Event],
-            ["changes", "Updated today", AssignmentOutlined],
-            ["review", "Pending review", PeopleOutline],
-            ["overdue", "Overdue", WarningAmber],
-            ["cancel", "Cancelled", Block],
-          ].map(([v, label, Icon]) => (
-            <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => selectView(v)}
-            >
-              <Icon />
-              <b>{loading ? "…" : fmt(stats[v])}</b>
-              {label}
-            </button>
-          ))}
-        </div>
-        <nav className="order-tabs" aria-label="Order views">
-          {Object.entries(views).map(([k, v]) => (
-            <button
-              key={k}
-              aria-pressed={view === k}
-              onClick={() => selectView(k)}
-            >
-              {v}
-            </button>
-          ))}
-        </nav>
-        <div className="so-head so-tools">
-          {(search || stage || filterStatus !== "all") && (
-            <Button
-              onClick={() => {
-                setSearch("");
-                selectView(view);
-              }}
-            >
-              Clear filters
-            </Button>
-          )}
-          <TextField
-            size="small"
-            placeholder="Search SO, customer, ID or item"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            inputProps={{ maxLength: 120, "aria-label": "Search orders" }}
-            InputProps={{
-              startAdornment: <Search sx={{ mr: 1, color: "#78899d" }} />,
-            }}
-          />
-          <TextField
-            select
-            size="small"
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            sx={{ minWidth: 135 }}
-            SelectProps={{ inputProps: { "aria-label": "Order status" } }}
-          >
-            {Object.entries({
-              all: "All statuses",
-              active: "Active",
-              cancel: "Cancelled",
-              review: "Needs review",
-            }).map(([k, v]) => (
-              <MenuItem key={k} value={k}>
-                {v}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            value={stage}
-            onChange={(e) => setStage(e.target.value)}
-            SelectProps={{ inputProps: { "aria-label": "Production stage" } }}
-            sx={{ minWidth: 142 }}
-            label="Stage"
-          >
-            <MenuItem value="">All stages</MenuItem>
-            {[...(snapshot.stages || []), "Cancelled"].map((k) => (
-              <MenuItem key={k} value={k}>
-                {k}
-              </MenuItem>
-            ))}
-          </TextField>
-          <Export
-            snapshot={snapshot}
-            disabled={loading || !!error || !filtered.length}
-          />
-          <Button variant="outlined" onClick={() => show()}>
-            All changes
-          </Button>
-          {view === "customers" && (
+          <div className="ss-buttons">
             <Button
               variant="outlined"
-              disabled={!filtered.length}
-              onClick={() =>
-                setExpanded({
-                  key,
-                  keys: all ? [] : filtered.map((g) => g.key),
-                })
-              }
+              disabled={info.running}
+              onClick={() => setDialog("dates")}
             >
-              {all ? "Collapse all" : "Expand all"}
+              Choose dates
             </Button>
-          )}
-        </div>
-        {!loading && !error && (
-          <p className="board-count">
-            {view === "customers" && fmt(matched) + " customer groups · "}
-            {fmt(stats.orders)} orders · {fmt(stats.lines)} lines ·{" "}
-            {fmt(stats.totalQty)} units{" "}
-            {view === "today"
-              ? " · First received today (IST)"
-              : view === "changes"
-                ? " · Latest SAP change (IST)"
-                : view === "week"
-                  ? " · Due today through the next six days (IST)"
-                  : ""}
-          </p>
-        )}
-        {error && (
-          <Alert
-            severity="error"
-            action={<Button onClick={refetch}>Retry</Button>}
-          >
-            {error}
-          </Alert>
-        )}
-        {loading && <LinearProgress />}
-        {!loading && !error && !filtered.length && (
-          <Alert severity="info">No matching orders</Alert>
-        )}
-        {!error && (
-          <div hidden={loading && view !== snapshot.filters?.view}>
-            {view !== "customers" ? (
-              <div className="so-group">
-                <Rows
-                  rows={filtered.filter((r) => r.unique_id)}
-                  openOrder={openOrder}
-                  show={show}
-                  cancel={setTarget}
-                  view={view}
-                />
-              </div>
-            ) : (
-              filtered
-                .filter((g) => g.key)
-                .map((g) => {
-                  const open = opened.includes(g.key);
-                  return (
-                    <section
-                      className={"so-group" + (open ? " opened" : "")}
-                      key={g.key}
-                    >
-                      <div className="so-bar">
-                        <button
-                          className="so-expand"
-                          aria-label={g.name + " order lines"}
-                          aria-expanded={open}
-                          onClick={() => toggle(g.key)}
-                        >
-                          {open ? <ExpandMore /> : <ChevronRight />}
-                          <span className="so-avatar">
-                            {g.name
-                              .split(/\s+/)
-                              .slice(0, 2)
-                              .map((w) => w[0])
-                              .join("")
-                              .toUpperCase()}
-                          </span>
-                          <span>
-                            <b>{g.name}</b>
-                            <small>
-                              {g.code || "No customer ID"} · {g.completed}{" "}
-                              dispatched · {g.late} overdue
-                            </small>
-                          </span>
-                          <span>
-                            <b>{g.orders} SO</b>
-                            <small>
-                              {fmt(g.lines)} {g.lines === 1 ? "line" : "lines"}
-                            </small>
-                          </span>
-                          <span>
-                            <b>{fmt(g.qty)}</b> units
-                          </span>
-                          <span>
-                            {g.pending ? (
-                              <span className="so-tag review">
-                                {g.pending} to review
-                              </span>
-                            ) : (
-                              <span
-                                className={
-                                  "so-tag" + (g.cancelled ? " off" : "")
-                                }
-                              >
-                                {g.cancelled === g.lines
-                                  ? "Cancelled"
-                                  : g.cancelled
-                                    ? "Mixed"
-                                    : "Active"}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          onClick={() =>
-                            g.pending ? show(g.firstPending) : toggle(g.key)
-                          }
-                        >
-                          {g.pending
-                            ? "Review"
-                            : open
-                              ? "Hide orders"
-                              : "View orders"}
-                        </Button>
-                      </div>
-                      {open && (
-                        <Lines
-                          openOrder={openOrder}
-                          group={g}
-                          snapshot={snapshot}
-                          show={show}
-                          cancel={setTarget}
-                        />
-                      )}
-                    </section>
-                  );
-                })
-            )}
-            <TablePagination
-              component="div"
-              labelRowsPerPage={
-                view === "customers" ? "Customers per page" : "Lines per page"
-              }
-              count={matched}
-              page={Math.min(
-                page - 1,
-                Math.max(0, Math.ceil(matched / size) - 1),
-              )}
-              rowsPerPage={size}
-              rowsPerPageOptions={[10, 25, 50, 100]}
-              onPageChange={(_, n) => setPage(n + 1)}
-              onRowsPerPageChange={(e) => setSize(Number(e.target.value))}
+            <Button
+              variant="contained"
+              disabled={info.running}
+              onClick={() => board.sync()}
+            >
+              {info.running ? "Syncing" : "Sync today"}
+            </Button>
+          </div>
+        </header>
+
+        <DayStrip
+          info={info}
+          sync={board.sync}
+          openHistory={() => setDialog("history")}
+        />
+        <SoDecisions
+          version={snapshot}
+          onSaved={refetch}
+          show={show}
+          openOrder={openOrder}
+        />
+
+        <section aria-labelledby="ss-orders">
+          <div className="ss-tools">
+            <h2 id="ss-orders">Order lines</h2>
+            <TextField
+              className="ss-search"
+              size="small"
+              type="search"
+              placeholder="SO, customer or item"
+              value={board.search}
+              onChange={(e) => board.setSearch(e.target.value)}
+              inputProps={{ maxLength: 120, "aria-label": "Search orders" }}
+            />
+            <TextField
+              select
+              size="small"
+              className="ss-select"
+              value={query.stage || ""}
+              onChange={(e) => board.setStage(e.target.value)}
+              SelectProps={{
+                displayEmpty: true,
+                inputProps: { "aria-label": "Stage" },
+              }}
+            >
+              <MenuItem value="">All stages</MenuItem>
+              {stages.map((s) => (
+                <MenuItem key={s} value={s}>
+                  {s}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Button
+              variant="outlined"
+              aria-pressed={grouped}
+              onClick={() => board.update({ flat: grouped ? "1" : "0" })}
+            >
+              {grouped ? "Show as list" : "Group by customer"}
+            </Button>
+            <Export
+              snapshot={snapshot}
+              disabled={loading || !!error || !filtered.length}
             />
           </div>
-        )}
-        <Dialog open={!!target} onClose={() => !saving && setTarget(null)}>
-          <DialogTitle>
-            Cancel SO {target?.saleorder_no} · Line {target?.item_line_no}?
-          </DialogTitle>
-          <DialogContent>
-            This cancels the line locally. SAP remains unchanged.
-          </DialogContent>
-          <DialogActions>
-            <Button disabled={saving} onClick={() => setTarget(null)}>
-              Back
-            </Button>
-            <Button disabled={saving} color="error" onClick={confirm}>
-              Cancel line
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <div className="ss-panel">
+            <div
+              className="ss-tabs"
+              role="group"
+              aria-label="Filter order lines"
+            >
+              {views.map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={v === "overdue" && stats[v] ? "late" : ""}
+                  aria-pressed={query.view === v}
+                  onClick={() => board.update({ view: v })}
+                >
+                  {label} <b>{stats[v] == null ? "" : fmt(stats[v])}</b>
+                </button>
+              ))}
+            </div>
+            <div className="ss-loading">{loading && <LinearProgress />}</div>
+            {error ? (
+              <Alert
+                severity="error"
+                action={<Button onClick={refetch}>Retry</Button>}
+              >
+                {error}
+              </Alert>
+            ) : ready ? (
+              <>
+                {grouped ? (
+                  <CustomerGroups
+                    groups={filtered}
+                    snapshot={snapshot}
+                    {...table}
+                  />
+                ) : (
+                  <LineTable rows={filtered} {...table} />
+                )}
+              </>
+            ) : (
+              !loading && (
+                <div className="ss-none">
+                  <p>
+                    {query.q || query.stage
+                      ? "No order lines match your search."
+                      : "No order lines here."}
+                  </p>
+                  {(query.q || query.stage) && (
+                    <Button variant="outlined" onClick={clear}>
+                      Clear search
+                    </Button>
+                  )}
+                </div>
+              )
+            )}
+            {!error && ready && (
+              <footer className="ss-foot">
+                <p className="ss-muted">
+                  {fmt(stats.orders)} {stats.orders === 1 ? "order" : "orders"},{" "}
+                  {fmt(stats.lines)} {stats.lines === 1 ? "line" : "lines"},{" "}
+                  {fmt(stats.totalQty)} units
+                </p>
+                <Button onClick={() => show()}>SAP changes</Button>
+                <TablePagination
+                  component="div"
+                  labelRowsPerPage={grouped ? "Customers" : "Lines"}
+                  count={board.matched}
+                  page={Math.min(
+                    query.page - 1,
+                    Math.max(0, Math.ceil(board.matched / query.size) - 1),
+                  )}
+                  rowsPerPage={query.size}
+                  rowsPerPageOptions={[10, 25, 50, 100]}
+                  onPageChange={(_, n) => board.setPage(n + 1)}
+                  onRowsPerPageChange={(e) =>
+                    board.setSize(Number(e.target.value))
+                  }
+                />
+              </footer>
+            )}
+          </div>
+        </section>
       </div>
-    </section>
+
+      <DatesDialog
+        open={dialog === "dates"}
+        onClose={() => setDialog("")}
+        sync={board.sync}
+      />
+      <HistoryDialog
+        open={dialog === "history"}
+        onClose={() => setDialog("")}
+      />
+      <Dialog
+        className="ss-dialog"
+        open={!!target}
+        onClose={() => !saving && setTarget(null)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>
+          {restoring ? "Restore" : "Cancel"} SO {target?.saleorder_no} / {" "}
+          {target?.item_line_no}?
+        </DialogTitle>
+        <DialogContent>
+          {restoring
+            ? "The line becomes active again at the stage where it stopped. SAP does not change."
+            : "Work on this line stops in the app. SAP does not change. You can restore it later."}
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={saving} onClick={() => setTarget(null)}>
+            Back
+          </Button>
+          <Button
+            variant="contained"
+            color={restoring ? "primary" : "error"}
+            disabled={saving}
+            onClick={save}
+          >
+            {restoring ? "Restore line" : "Cancel line"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </div>
   );
 }

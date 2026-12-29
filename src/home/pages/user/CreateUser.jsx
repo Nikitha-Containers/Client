@@ -257,7 +257,7 @@ const pageConfig = {
   Designing: ["Dashboard", "Sheet Taken", "Sync With SO"],
   "Printing Manager": ["Dashboard", "Sheet Taken"],
   "Flim Plate": ["Dashboard", "Sheet Taken"],
-  Planning: ["Dashboard", "Sync With SO", "Sheet Taken", "Machine Calendar"],
+  Planning: ["Dashboard", "Sync With SO", "Sheet Taken", "Machine Calendar", "Artwork"],
   Coating: ["Dashboard", "Sheet Taken"],
   Printing: ["Dashboard", "Sheet Taken"],
   Varnish: ["Dashboard", "Sheet Taken"],

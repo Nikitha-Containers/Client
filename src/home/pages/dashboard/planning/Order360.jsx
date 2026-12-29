@@ -148,7 +148,18 @@ function Content({ data, selected, setSelected, show }) {
     .flatMap((e) =>
       e.type === "DECISION"
         ? [[stamp(e.at), e.action, e.designQty, e.sapQty, e.actor, e.reason]]
-        : list(e.changes).map((c) => [
+        : e.type === "LOCAL"
+          ? [
+              [
+                stamp(e.at),
+                e.action === "RESTORE" ? "Restored in app" : "Cancelled in app",
+                "",
+                "",
+                e.actor,
+                "",
+              ],
+            ]
+          : list(e.changes).map((c) => [
             stamp(e.at),
             String(c.field || "Update").replaceAll("_", " "),
             c.field === "due_date" ? stamp(c.before, false) : c.before,

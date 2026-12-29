@@ -1,5 +1,5 @@
 import useWorkflow from "../useWorkflow";
-import ProtectedImage from "../../../components/ProtectedImage";
+import { useDrawing } from "../Artwork";
 import OrderEditor from "../OrderEditor";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,7 +8,6 @@ import {
   Grid,
   Typography,
   TextField,
-  Modal,
   Button,
   Dialog,
   DialogTitle,
@@ -24,7 +23,6 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../../pages/pagestyle.scss";
-import server from "../../../../server/server";
 import { toast } from "react-toastify";
 
 const headers = [
@@ -222,8 +220,7 @@ function EditFlimPlate() {
   const [pmDetails, setPmDetails] = useState(null);
 
   // Preview Modal
-  const [open, setOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState("");
+  const drawing = useDrawing(design);
 
   // Coating & Color
   const [selectedComponent, setSelectedComponent] = useState("");
@@ -300,36 +297,8 @@ function EditFlimPlate() {
 
   // Handle View
   const handleViewFile = (componentName) => {
-    const { file } = components[componentName];
-    if (!file) return;
-
-    let imageUrl;
-    if (file instanceof File) {
-      imageUrl = URL.createObjectURL(file);
-    } else if (typeof file === "string") {
-      imageUrl = file.startsWith("http")
-        ? file
-        : `${server?.defaults?.imageURL}/uploads/${file}`;
-    }
-    setCurrentImage(imageUrl);
-    setOpen(true);
-  };
-
-  const handleArtworkView = () => {
-    if (!design?.file_name || !design?.file_ext) return;
-
-    const imageUrl = `${server?.defaults?.imageURL}/artworkImages/${encodeURIComponent(
-      design?.file_name,
-    )}.${design?.file_ext}`;
-
-    setCurrentImage(imageUrl);
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    setCurrentImage("");
+    const component = components[componentName];
+    drawing.view(component?.file, componentName);
   };
 
   const handleComponentChange = (componentName, field, value) => {
@@ -430,18 +399,6 @@ function EditFlimPlate() {
     navigate("/flimplate_dashboard");
   };
 
-  const modalStyle = {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-    outline: 0,
-    maxWidth: "90vw",
-    maxHeight: "90vh",
-    overflow: "auto",
-    width: "min(900px, 90vw)",
-  };
-
   const hasEntries = (obj) => Object.keys(obj || {}).length > 0;
 
   const renderFields = (data) =>
@@ -479,7 +436,7 @@ function EditFlimPlate() {
           stage="film"
           order={formData}
           headers={headers}
-          onArtwork={handleArtworkView}
+          unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
@@ -501,21 +458,7 @@ function EditFlimPlate() {
             ))}
         </OrderEditor>
 
-        {/* File Preview Modal */}
-        <Modal open={open} onClose={handleClose}>
-          <Box sx={modalStyle}>
-            <ProtectedImage
-              src={currentImage}
-              alt="Image Not Available"
-              style={{
-                width: "100%",
-                height: "auto",
-                borderRadius: "8px",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-              }}
-            />
-          </Box>
-        </Modal>
+        {drawing.viewer}
 
         {/* Printing Manager Modal */}
         <Dialog

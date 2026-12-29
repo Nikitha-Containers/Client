@@ -1,7 +1,7 @@
 import WorkflowNotice from "./WorkflowNotice";
 import { Button } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import { ArtworkButton, ArtworkNotice, useArtwork } from "./Artwork";
 import { Link } from "react-router-dom";
 import "./orderEditor.css";
 
@@ -27,7 +27,7 @@ export default function OrderEditor({
   stage,
   order,
   headers,
-  onArtwork,
+  unique_id,
   onCancel,
   onPending,
   onSubmit,
@@ -35,6 +35,7 @@ export default function OrderEditor({
   children,
 }) {
   const [title, dashboard, hint] = stages[stage];
+  const artwork = useArtwork(unique_id);
   const details = [
     ["Customer", order.customer_name],
     ["SO number", order.saleorder_no],
@@ -59,6 +60,7 @@ export default function OrderEditor({
         </time>
       </header>
       <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
       <dl>
         {details.map(([label, value]) => (
           <div key={label}>
@@ -74,15 +76,7 @@ export default function OrderEditor({
             <p>{hint}</p>
           </div>
           <div className="ne-art">
-            <span>Artwork · {order.art_work || "NA"}</span>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<VisibilityOutlined />}
-              onClick={onArtwork}
-            >
-              View artwork
-            </Button>
+            <ArtworkButton artwork={artwork} size="small" />
           </div>
         </div>
         <div className="ne-grid ne-head">

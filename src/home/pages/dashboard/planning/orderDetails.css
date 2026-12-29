@@ -1,0 +1,287 @@
+/* Order details. Shares the page, panel, tab and button styles in soSync.css. */
+.ss-page .od-back {
+  margin: 0 0 4px -16px;
+}
+.od-customer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.ss-page .od-customer {
+  margin-top: 6px;
+}
+.ss-page .od-customer .ss-muted {
+  margin: 0;
+}
+.od-notice {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 20px;
+  background: #fff9ed;
+  border: 1px solid #ebcb8b;
+  border-radius: 10px;
+}
+.od-notice p {
+  flex: 1 1 260px;
+}
+.ss-page .od-summary,
+.ss-page .od-section {
+  box-sizing: border-box;
+  padding: 18px 20px;
+}
+.od-title,
+.od-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+.od-title > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.od-select {
+  width: 270px;
+  max-width: 100%;
+}
+.od-numbers,
+.od-facts {
+  display: grid;
+  margin: 0;
+}
+.od-numbers {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 18px 0;
+  padding-block: 16px;
+  border-block: 1px solid #e4ebf1;
+}
+.od-facts {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px 24px;
+}
+.od-page dt {
+  font-size: 12px;
+  color: #54687c;
+}
+.od-page dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.od-numbers dd {
+  font-size: 20px;
+  line-height: 1.3;
+}
+.od-numbers small {
+  display: block;
+}
+.od-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.od-steps li {
+  padding-top: 8px;
+  border-top: 5px solid #dfe7ee;
+  color: #54687c;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.od-steps .done {
+  border-color: #0072bc;
+  color: #152b42;
+}
+.od-steps .now {
+  border-color: #7cc0ec;
+  color: #004f82;
+  font-weight: 700;
+}
+.od-steps span {
+  display: block;
+  font-weight: 400;
+}
+.ss-page .od-short {
+  margin-top: 14px;
+}
+.od-page .ss-tabs {
+  border-bottom: 1px solid #dce5ed;
+}
+.od-fold {
+  margin-top: 16px;
+}
+.od-hidden,
+.od-print {
+  display: none;
+}
+.od-page h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.od-block + .od-block,
+.od-facts + .od-block,
+.ss-muted + .od-block {
+  margin-top: 26px;
+}
+.od-section > h2:not(.od-print) {
+  margin-bottom: 10px;
+}
+.od-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.od-table th,
+.od-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e4ebf1;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.od-table th {
+  background: #f8fafc;
+  color: #54687c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.od-table .ss-link {
+  min-height: 24px;
+  min-width: 44px;
+}
+.od-table small {
+  display: block;
+}
+.od-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.od-artwork.od-artwork {
+  margin: 16px 20px 0;
+}
+
+@container ss (max-width: 960px) {
+  .od-table th,
+  .od-table td {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+/* Phone and small tablet: each record becomes a labelled card */
+@container ss (max-width: 700px) {
+  .od-numbers,
+  .od-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .od-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 6px;
+  }
+  .od-table,
+  .od-table tbody {
+    display: block;
+  }
+  .od-table thead {
+    display: none;
+  }
+  .od-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #dce5ed;
+  }
+  .od-table tr:last-child {
+    border-bottom: 0;
+  }
+  .od-table td {
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .od-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: #54687c;
+  }
+  .od-table .ss-link {
+    min-height: 44px;
+  }
+  .ss-page .od-summary,
+  .ss-page .od-section {
+    padding: 14px;
+  }
+}
+@container ss (max-width: 520px) {
+  .od-select,
+  .od-page .ss-head > .MuiButton-root,
+  .od-notice .MuiButton-root {
+    width: 100%;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body:has(.od-page) :is(.nk-side, .nk-top, .no-print, .Toastify, .od-notice .MuiButton-root) {
+    display: none !important;
+  }
+  body:has(.od-page) :is(.nk-layout, .nk-work, .nk-work > main, .od-page) {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .od-page .ss-panel {
+    border: 0;
+    margin-top: 12px;
+  }
+  .od-page .od-summary,
+  .od-page .od-section {
+    display: block;
+    padding: 8px 0;
+  }
+  .od-page .od-print {
+    display: block;
+    margin-bottom: 8px;
+  }
+  .od-page tr,
+  .od-page .od-facts div,
+  .od-page .od-steps {
+    break-inside: avoid;
+  }
+  .od-page :is(h2, h3) {
+    break-after: avoid;
+  }
+  .od-page .od-table :is(th, td) {
+    padding: 5px;
+    font-size: 10px;
+  }
+}
+.od-files-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.od-page .od-files-head h3 {
+  margin: 0;
+}

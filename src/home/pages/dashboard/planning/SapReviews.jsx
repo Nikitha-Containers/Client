@@ -32,9 +32,10 @@ const fields = {
   sap_cancelled: "SAP cancellation",
   item_code: "Item",
   due_date: "Due date",
+  artwork: "Artwork",
 };
 const value = (key, v) =>
-  v == null ? "—" : key === "due_date" ? String(v).slice(0, 10) : String(v);
+  v == null || v === "" ? "—" : key === "due_date" ? String(v).slice(0, 10) : String(v);
 const label = (r) =>
   r.pending ? "Review required" : r.decision ? actions[r.decision] : "Recorded";
 const timestamp = (v) =>
@@ -377,7 +378,13 @@ export default function SapReviews({ reviewRef, onDecision }) {
                   <Typography variant="caption">
                     {timestamp(e.at)} · {e.actor || "SAP"}
                   </Typography>
-                  {e.type === "SAP" ? (
+                  {e.type === "LOCAL" ? (
+                    <Typography>
+                      {e.action === "RESTORE"
+                        ? "Restored in app"
+                        : "Cancelled in app"}
+                    </Typography>
+                  ) : e.type === "SAP" ? (
                     e.changes.map((c) => (
                       <Typography key={c.field}>
                         {fields[c.field]} · {value(c.field, c.before)} →{" "}

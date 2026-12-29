@@ -24,6 +24,9 @@ const Stores_dashboard = lazy(
 const Uploadsheet = lazy(() => import("./pages/dashboard/stores/Uploadsheet"));
 const CreateUser = lazy(() => import("./pages/user/CreateUser"));
 const SyncWithSo = lazy(() => import("./pages/dashboard/planning/SyncWithSO"));
+const SyncWithSoOld = lazy(
+  () => import("./pages/dashboard/planning/SyncWithSOOld"),
+);
 const PrintingTeamDashboard = lazy(
   () => import("./pages/dashboard/printingTeam/PrintingTeamDashboard"),
 );
@@ -32,6 +35,9 @@ const EditPrintingTeam = lazy(
 );
 const MachineCalendar = lazy(
   () => import("./pages/dashboard/planning/MachineCalendar"),
+);
+const ArtworkUploads = lazy(
+  () => import("./pages/dashboard/planning/ArtworkUploads"),
 );
 const FlimDashboard = lazy(
   () => import("./pages/dashboard/flimPlate/FlimDashboard"),
@@ -63,6 +69,11 @@ export const ROUTE_CONFIG = {
     },
     { path: "/edit_design", component: EditDesign, key: "Dashboard" },
     { path: "/sync_with_so", component: SyncWithSo, key: "Sync With SO" },
+    {
+      path: "/sync_with_so_old",
+      component: SyncWithSoOld,
+      key: "Sync With SO",
+    },
     { path: "/upload_sheet", component: Uploadsheet, key: "Sheet Taken" },
   ],
 
@@ -94,7 +105,13 @@ export const ROUTE_CONFIG = {
       component: MachineCalendar,
       key: "Machine Calendar",
     },
+    { path: "/artwork_uploads", component: ArtworkUploads, key: "Artwork" },
     { path: "/sync_with_so", component: SyncWithSo, key: "Sync With SO" },
+    {
+      path: "/sync_with_so_old",
+      component: SyncWithSoOld,
+      key: "Sync With SO",
+    },
     { path: "/upload_sheet", component: Uploadsheet, key: "Sheet Taken" },
   ],
 

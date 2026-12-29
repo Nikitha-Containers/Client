@@ -1,5 +1,5 @@
 import useWorkflow from "../useWorkflow";
-import ProtectedImage from "../../../components/ProtectedImage";
+import { useDrawing } from "../Artwork";
 import { ProductionPage, FinishRow, Fact } from "../Production";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -10,7 +10,6 @@ import {
   Typography,
   TextField,
   Select,
-  Modal,
   Button,
   Dialog,
   DialogTitle,
@@ -23,7 +22,6 @@ import CloseIcon from "@mui/icons-material/Close";
 
 import { toast } from "react-toastify";
 import "../../../pages/pagestyle.scss";
-import server from "../../../../server/server";
 
 // Constants
 const PENDING_REASONS = [
@@ -83,8 +81,7 @@ function EditDispatch() {
   const draftKey = `dispatch_draft_${design?.unique_id}_v${flow.version}`;
 
   // State
-  const [open, setOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState("");
+  const drawing = useDrawing(design);
   const [components, setComponents] = useState({});
   const [outputMap, setOutputMap] = useState({});
   const [openPending, setOpenPending] = useState(false);
@@ -192,41 +189,10 @@ function EditDispatch() {
     sessionStorage.setItem(draftKey, JSON.stringify(saveData));
   }, [units, outputMap, design]);
 
-  // Cleanup blob URL
-  useEffect(() => {
-    return () => {
-      if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    };
-  }, [currentImage]);
-
   // Handler Functions
   const handleViewFile = (componentName) => {
-    const comp = components[componentName];
-    if (!comp?.file) return;
-    const { file } = comp;
-    const imageUrl =
-      file instanceof File
-        ? URL.createObjectURL(file)
-        : file.startsWith("http")
-          ? file
-          : `${server?.defaults?.imageURL}/uploads/${file}`;
-    setCurrentImage(imageUrl);
-    setOpen(true);
-  };
-
-  const handleArtworkView = () => {
-    if (!design?.file_name || !design?.file_ext) return;
-    const imageUrl = `${server?.defaults?.imageURL}/artworkImages/${encodeURIComponent(
-      design.file_name,
-    )}.${design.file_ext}`;
-    setCurrentImage(imageUrl);
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    if (currentImage?.startsWith("blob:")) URL.revokeObjectURL(currentImage);
-    setCurrentImage("");
+    const component = components[componentName];
+    drawing.view(component?.file, componentName);
   };
 
   const handleSubmit = async (type) => {
@@ -293,8 +259,7 @@ function EditDispatch() {
           title="Dispatch"
           dashboard="/dispatch_dashboard"
           order={formData}
-          artwork={design?.art_work}
-          onView={handleArtworkView}
+          unique_id={design?.unique_id}
           onCancel={handleCancel}
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
@@ -334,33 +299,7 @@ function EditDispatch() {
           </section>
         </ProductionPage>
 
-        {/* File Preview Modal */}
-        <Modal open={open} onClose={handleClose}>
-          <Box
-            sx={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-              outline: 0,
-              maxWidth: "90vw",
-              maxHeight: "90vh",
-              overflow: "auto",
-              width: "min(900px, 90vw)",
-            }}
-          >
-            <ProtectedImage
-              src={currentImage}
-              alt="preview"
-              style={{
-                width: "100%",
-                height: "auto",
-                borderRadius: "8px",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-              }}
-            />
-          </Box>
-        </Modal>
+        {drawing.viewer}
 
         {/* Pending Dialog */}
         <Dialog

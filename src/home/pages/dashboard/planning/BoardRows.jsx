@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Button, TablePagination, LinearProgress } from "@mui/material";
 import DeleteOutline from "@mui/icons-material/DeleteOutlined";
+import Restore from "@mui/icons-material/RestoreOutlined";
 import server from "../../../../server/server";
 import { toast } from "react-toastify";
 const date = (v, time = false) =>
@@ -192,17 +193,34 @@ export function Rows({ rows, show, cancel, openOrder, view }) {
                 <button className="so-link" onClick={() => openOrder(r)}>
                   View
                 </button>{" "}
-                <button
-                  title="Cancel order line locally"
-                  className="so-delete"
-                  disabled={r.closed}
-                  aria-label={
-                    "Cancel SO " + r.saleorder_no + " line " + r.item_line_no
-                  }
-                  onClick={() => cancel(r)}
-                >
-                  <DeleteOutline fontSize="small" />
-                </button>
+                {r.status === 0 && !r.sap_cancelled ? (
+                  <button
+                    title="Restore order line"
+                    className="so-link"
+                    aria-label={
+                      "Restore SO " + r.saleorder_no + " line " + r.item_line_no
+                    }
+                    onClick={() => cancel(r)}
+                  >
+                    <Restore fontSize="small" />
+                  </button>
+                ) : (
+                  <button
+                    title={
+                      r.done
+                        ? "Dispatched lines cannot be cancelled"
+                        : "Cancel order line locally"
+                    }
+                    className="so-delete"
+                    disabled={r.closed || r.done}
+                    aria-label={
+                      "Cancel SO " + r.saleorder_no + " line " + r.item_line_no
+                    }
+                    onClick={() => cancel(r)}
+                  >
+                    <DeleteOutline fontSize="small" />
+                  </button>
+                )}
               </td>
             </tr>
           ))}

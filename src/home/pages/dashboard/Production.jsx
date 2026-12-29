@@ -9,6 +9,7 @@ import {
 } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import { ArtworkButton, ArtworkNotice, useArtwork } from "./Artwork";
 import "./production.css";
 
 function Fact({ label, children }) {
@@ -24,14 +25,14 @@ export function ProductionPage({
   title,
   dashboard,
   order,
-  artwork,
-  onView,
+  unique_id,
   onCancel,
   onPending,
   onSubmit,
   flow,
   children,
 }) {
+  const artwork = useArtwork(unique_id);
   return (
     <section className="pr-page">
       <header>
@@ -46,15 +47,10 @@ export function ProductionPage({
             year: "numeric",
           })}
         </time>
-        <Button
-          variant="outlined"
-          startIcon={<VisibilityOutlined />}
-          onClick={onView}
-        >
-          Artwork · {artwork || "NA"}
-        </Button>
+        <ArtworkButton artwork={artwork} />
       </header>
       <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
       <div className="pr-brief">
         <Fact label="Customer">{order.customer_name || "–"}</Fact>
         <Fact label="SO number">{order.saleorder_no}</Fact>
