@@ -745,3 +745,9 @@ button.d7-thumb {
     font-size: 13px;
   }
 }
+
+.ne-empty {
+  padding: 28px 20px;
+  margin: 0;
+  color: #54687c;
+}

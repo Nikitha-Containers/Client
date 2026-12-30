@@ -9,18 +9,16 @@ import {
   MenuItem,
   TextField,
 } from "@mui/material";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import { toast } from "react-toastify";
 import server from "../../../../server/server";
 import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
 import { componentNames, sameSheet, sheetHost } from "../components";
 import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
-import OrderEditor from "../OrderEditor";
 import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
 import useWorkflow from "../useWorkflow";
 import WorkflowNotice from "../WorkflowNotice";
 import PrintTable from "./PrintTable";
-import ProcessDialog, { chosen, kinds } from "./ProcessDialog";
+import { chosen, kinds } from "./options";
 
 const home = "/printingmanager_dashboard";
 const sizes = [
@@ -29,12 +27,6 @@ const sizes = [
   ["thickness", "Thickness"],
   ["ups", "Ups", true],
   ["sheets", "Sheets", true],
-];
-const headers = [
-  "Component",
-  ...sizes.map(([, label]) => label),
-  "Source file",
-  ...Object.values(kinds).map((k) => k.title),
 ];
 const reasons = [
   "Printer Colors Not Available",
@@ -46,11 +38,6 @@ const text = (v) => String(v ?? "").trim();
 const fmt = (n) => Number(n).toLocaleString("en-IN");
 const needed = (ups, quantity) =>
   has(ups) && has(quantity) ? Math.ceil(Number(quantity) / Number(ups)) : 0;
-const line = (kind, spec) =>
-  chosen(kind, spec)
-    .map(([label, v]) => (label ? label + ": " : "") + v)
-    .join(". ");
-
 function problems(part) {
   const errors = {};
   for (const [field, label, whole] of sizes)
@@ -74,118 +61,6 @@ function problems(part) {
   return errors;
 }
 
-function Row({
-  name,
-  part,
-  first,
-  quantity,
-  errors,
-  locked,
-  edit,
-  pick,
-  view,
-}) {
-  const need = needed(part.ups, quantity);
-  const short = need && has(part.sheets) ? need - Number(part.sheets) : 0;
-  return (
-    <div className="ne-grid ne-row" role="group" aria-label={name}>
-      <div className="ne-cell" data-label={headers[0]}>
-        <div className="ne-text">{name}</div>
-      </div>
-      {sizes.map(([field, label, whole]) => {
-        const changed = text(part[field]) !== text(first[field]);
-        const hint =
-          errors[field] ||
-          (field === "sheets" && need
-            ? short > 0
-              ? fmt(short) + " short of " + fmt(need)
-              : "Needed: " + fmt(need)
-            : changed && "Was " + (text(first[field]) || "empty"));
-        return (
-          <div key={field} className="ne-cell" data-label={label}>
-            <TextField
-              id={"pm-" + name + "-" + field}
-              size="small"
-              value={part[field] ?? ""}
-              disabled={locked}
-              error={Boolean(errors[field])}
-              helperText={hint || ""}
-              FormHelperTextProps={{
-                className:
-                  !errors[field] && short > 0 && field === "sheets"
-                    ? "short"
-                    : "",
-              }}
-              inputProps={{
-                "aria-label": name + " " + label,
-                inputMode: whole ? "numeric" : "decimal",
-                autoComplete: "off",
-              }}
-              onChange={(e) => {
-                const v = e.target.value.trim();
-                if (!(whole ? /^\d{0,9}$/ : /^\d{0,6}\.?\d{0,4}$/).test(v))
-                  return;
-                // New ups need another number of sheets.
-                edit({
-                  [field]: v,
-                  ...(field === "ups" &&
-                    needed(v, quantity) && {
-                      sheets: String(needed(v, quantity)),
-                    }),
-                });
-              }}
-              sx={
-                changed
-                  ? { "& .MuiInputBase-root": { bgcolor: "#fff9c4" } }
-                  : {}
-              }
-            />
-          </div>
-        );
-      })}
-      <div className="ne-cell" data-label="Source file">
-        <button
-          type="button"
-          className="ne-view"
-          aria-label={"View Source file for " + name}
-          onClick={() => view(part.file, name)}
-          style={{ cursor: "pointer" }}
-        >
-          <VisibilityIcon /> View
-        </button>
-      </div>
-      {Object.entries(kinds).map(([kind, { title }]) => {
-        const lines = chosen(kind, part[kind]);
-        return (
-          <div key={kind} className="ne-cell ne-pick" data-label={title}>
-            <Button
-              id={"pm-" + name + "-" + kind}
-              variant="outlined"
-              disabled={locked}
-              color={errors[kind] ? "error" : "primary"}
-              aria-label={title + " for " + name}
-              onClick={() => pick(kind)}
-            >
-              {lines.length ? "Edit" : "Select"}
-            </Button>
-            {lines.length > 0 && (
-              <ul>
-                {lines.map(([label, v]) => (
-                  <li key={label}>
-                    {label && <b>{label}: </b>}
-                    {v}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {errors[kind] && <p>{errors[kind]}</p>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function initial(design) {
   const saved = design?.components || {};
   return Object.fromEntries(
@@ -197,9 +72,8 @@ function initial(design) {
 
 export default function EditPrint() {
   const navigate = useNavigate();
-  const { state, pathname } = useLocation();
+  const { state } = useLocation();
   const { design } = state || {};
-  const popups = pathname.endsWith("_old"); // The earlier design.
   const artwork = useArtwork(design?.unique_id);
   const flow = useWorkflow(design, "printingmanager");
   const drawing = useDrawing(design);
@@ -296,8 +170,8 @@ export default function EditPrint() {
       const [field] = Object.keys(issues(n));
       if (!field) continue;
       const size = ["length", "breadth", "thickness"].includes(field);
-      if (!popups && size) setPicking({ name: n, kind: "size" });
-      else if (!popups && kinds[field]) setPicking({ name: n, kind: field });
+      if (size) setPicking({ name: n, kind: "size" });
+      else if (kinds[field]) setPicking({ name: n, kind: field });
       setTimeout(() => {
         const node = document.getElementById("pm-" + n + "-" + field);
         node?.focus();
@@ -378,7 +252,6 @@ export default function EditPrint() {
   };
   return (
     <>
-      {!popups && (
         <div className="ss-page d7 d7-form">
           <OrderHead title="Printing manager" home={home} />
           <WorkflowNotice flow={flow} />
@@ -406,60 +279,7 @@ export default function EditPrint() {
           />
           <OrderFoot {...shared} />
         </div>
-      )}
-      {popups && (
-        <OrderEditor
-          {...shared}
-          stage="print"
-          order={{
-            ...design,
-            posting_date: design?.posting_date?.slice(0, 10),
-          }}
-          design={design}
-          headers={headers}
-          unique_id={design?.unique_id}
-        >
-          {names.map((n) => (
-            <Row
-              key={n}
-              name={n}
-              part={parts[n]}
-              first={first[n]}
-              quantity={quantity}
-              errors={checked ? issues(n) : {}}
-              locked={locked}
-              edit={(value) =>
-                edit((p) => ({ ...p, [n]: { ...p[n], ...value } }))
-              }
-              pick={(kind) => setPicking({ kind, name: n })}
-              view={drawing.view}
-            />
-          ))}
-        </OrderEditor>
-      )}
       {drawing.viewer}
-      {popups && picking && (
-        <ProcessDialog
-          {...picking}
-          value={parts[picking.name][picking.kind]}
-          others={names
-            .filter((n) => n !== picking.name)
-            .map((n) => ({
-              name: n,
-              text: line(picking.kind, parts[n][picking.kind]),
-            }))}
-          onClose={() => setPicking(null)}
-          onSave={(spec, copy) => {
-            edit((p) => {
-              const next = { ...p };
-              for (const n of [picking.name, ...copy])
-                next[n] = { ...p[n], [picking.kind]: spec };
-              return next;
-            });
-            setPicking(null);
-          }}
-        />
-      )}
       <Dialog
         className="ss-dialog"
         open={pending}

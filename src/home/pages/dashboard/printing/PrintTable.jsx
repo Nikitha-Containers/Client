@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Button, Checkbox, Dialog, useMediaQuery } from "@mui/material";
 import { sheetHost } from "../components";
-import { chosen, kinds, special } from "./ProcessDialog";
+import { chosen, kinds, special } from "./options";
 import "./printTable.css";
 
 const dimensions = [

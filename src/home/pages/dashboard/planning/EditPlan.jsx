@@ -4,16 +4,14 @@ import useWorkflow from "../useWorkflow";
 import { componentNames, sheetHost } from "../components";
 import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
 import {
-  ArtworkButton,
   ArtworkNotice,
   useArtwork,
   useDrawing,
 } from "../Artwork";
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Select, MenuItem } from "@mui/material";
 
-import ArrowBack from "@mui/icons-material/ArrowBack";
 import "./planning.css";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
@@ -37,15 +35,6 @@ const PENDING_REASONS = [
   "Machine Breakdown - Electrical",
   "No Man Power",
   "Flim Plate Damage",
-];
-
-const FORM_FIELDS = [
-  { label: "SO Number", key: "saleorder_no" },
-  { label: "SO Date", key: "posting_date", type: "date" },
-  { label: "Customer Name", key: "customer_name" },
-  { label: "Total Qty", key: "item_quantity" },
-  { label: "Sales Person", key: "sales_employee" },
-  { label: "SP Contact No", key: "telephone" },
 ];
 
 // Helper Functions
@@ -137,9 +126,8 @@ const generateBookings = (planningSection) => {
 
 function EditPlan() {
   const navigate = useNavigate();
-  const { state, pathname } = useLocation();
+  const { state } = useLocation();
   const { design } = state || {};
-  const old = pathname.endsWith("_old"); // The earlier design.
   const flow = useWorkflow(design, "planning");
   const machineConfig = useMachineConfig();
   const capacity = usePlanningData(
@@ -169,18 +157,6 @@ function EditPlan() {
     coating: "",
     printing: "",
     varnish: "",
-  });
-
-  // formData is read-only
-  const [formData] = useState({
-    customer_name: design?.customer_name || "",
-    saleorder_no: design?.saleorder_no || "",
-    posting_date: design?.posting_date
-      ? formatDateLocal(design.posting_date)
-      : "",
-    item_quantity: design?.item_quantity || "",
-    sales_employee: design?.sales_employee || "",
-    telephone: design?.telephone || "",
   });
 
   const [available, setAvailable] = useState(
@@ -512,27 +488,11 @@ function EditPlan() {
   );
 
   return (
-    <div className={old ? "np-editor" : "ss-page d7 d7-form np-form"}>
+    <div className="ss-page d7 d7-form np-form">
       <div>
-        {old ? (
-          <header className="np-header">
-            <Link
-              to="/planning_dashboard_old"
-              aria-label="Back to planning dashboard"
-            >
-              <ArrowBack fontSize="small" />
-            </Link>
-            <h1>Production planning</h1>
-            <div>
-              <ArtworkButton artwork={artwork} />
-              {calendar}
-            </div>
-          </header>
-        ) : (
           <OrderHead title="Production planning" home="/planning_dashboard">
             {calendar}
           </OrderHead>
-        )}
         <WorkflowNotice flow={flow} />
         <ArtworkNotice artwork={artwork} />
         {capacity.error && (
@@ -544,26 +504,11 @@ function EditPlan() {
         {capacity.loading && (
           <div role="status">Checking machine availability…</div>
         )}
-        {old ? (
-          <dl className="np-order">
-            {FORM_FIELDS.map(({ label, key, type }) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>
-                  {type === "date"
-                    ? formData[key]?.split("-").reverse().join("-") || "–"
-                    : formData[key] || "–"}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
           <OrderTop
             order={design}
             status={design.planning_status}
             artwork={artwork}
           />
-        )}
         <nav className="np-jump" aria-label="Jump to process">
           {["coating", "printing", "varnish"].map((key, i) => (
             <button
@@ -648,30 +593,6 @@ function EditPlan() {
         />
       </div>
 
-      {old ? (
-        <footer>
-          <Button
-            color="inherit"
-            onClick={() => navigate("/planning_dashboard")}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="outlined"
-            disabled={flow.disabled}
-            onClick={() => setOpenPending(true)}
-          >
-            Pending
-          </Button>
-          <Button
-            variant="contained"
-            disabled={flow.disabled || unavailable}
-            onClick={() => handleSubmit("FINAL")}
-          >
-            {flow.busy ? "Saving…" : "Submit"}
-          </Button>
-        </footer>
-      ) : (
         <OrderFoot
           flow={flow}
           disabled={unavailable}
@@ -679,7 +600,6 @@ function EditPlan() {
           onPending={() => setOpenPending(true)}
           onSubmit={() => handleSubmit("FINAL")}
         />
-      )}
     </div>
   );
 }

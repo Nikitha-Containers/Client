@@ -1,6 +1,5 @@
 import WorkflowNotice from "./WorkflowNotice";
 import { named } from "./processes";
-import { Link, useLocation } from "react-router-dom";
 import OrderTop, { OrderFoot, OrderHead } from "./OrderTop";
 import {
   Button,
@@ -9,9 +8,8 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "@mui/material";
-import ArrowBack from "@mui/icons-material/ArrowBack";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
-import { ArtworkButton, ArtworkNotice, useArtwork } from "./Artwork";
+import { ArtworkNotice, useArtwork } from "./Artwork";
 import "./production.css";
 
 function Fact({ label, children }) {
@@ -23,12 +21,7 @@ function Fact({ label, children }) {
   );
 }
 
-export function ProductionPage(props) {
-  const old = useLocation().pathname.endsWith("_old");
-  return old ? <OldPage {...props} /> : <Page {...props} />;
-}
-
-function Page({
+export function ProductionPage({
   title,
   dashboard,
   design,
@@ -54,63 +47,6 @@ function Page({
       {children}
       <OrderFoot {...{ flow, onCancel, onPending, onSubmit }} />
     </div>
-  );
-}
-
-// The earlier design, kept for comparison.
-function OldPage({
-  title,
-  dashboard,
-  order,
-  unique_id,
-  onCancel,
-  onPending,
-  onSubmit,
-  flow,
-  children,
-}) {
-  const artwork = useArtwork(unique_id);
-  return (
-    <section className="pr-page">
-      <header>
-        <Link to={dashboard + "_old"} aria-label="Back to dashboard">
-          <ArrowBack fontSize="small" />
-        </Link>
-        <h1>{title}</h1>
-        <time>
-          {new Date().toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
-        </time>
-        <ArtworkButton artwork={artwork} />
-      </header>
-      <WorkflowNotice flow={flow} />
-      <ArtworkNotice artwork={artwork} />
-      <div className="pr-brief">
-        <Fact label="Customer">{order.customer_name || "–"}</Fact>
-        <Fact label="SO number">{order.saleorder_no}</Fact>
-        <Fact label="SO date">
-          {order.posting_date?.split("-").reverse().join("-") || "–"}
-        </Fact>
-        <Fact label="Quantity">{order.item_quantity}</Fact>
-        <Fact label="Salesperson">{order.sales_employee || "–"}</Fact>
-        <Fact label="Contact number">{order.telephone || "–"}</Fact>
-      </div>
-      {children}
-      <footer>
-        <Button color="inherit" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button variant="outlined" disabled={flow.disabled} onClick={onPending}>
-          Pending
-        </Button>
-        <Button variant="contained" disabled={flow.disabled} onClick={onSubmit}>
-          {flow.busy ? "Saving…" : "Submit"}
-        </Button>
-      </footer>
-    </section>
   );
 }
 

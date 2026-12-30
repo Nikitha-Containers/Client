@@ -1,7 +1,5 @@
 import DashboardIcon from "@mui/icons-material/Addchart";
 import AssignmentAddIcon from "@mui/icons-material/AssignmentAdd";
-import DesignServicesIcon from "@mui/icons-material/DesignServices";
-import FormatPaintIcon from "@mui/icons-material/FormatPaint";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import PrintRoundedIcon from "@mui/icons-material/PrintRounded";
@@ -22,10 +20,6 @@ export const SIDEBAR_MENU = {
       matchRoutes: [
         "/designing_dashboard",
         "/edit_design",
-        "/designing_dashboard_cards",
-        "/edit_design_cards",
-        "/designing_dashboard_old",
-        "/edit_design_old",
       ],
     },
     {

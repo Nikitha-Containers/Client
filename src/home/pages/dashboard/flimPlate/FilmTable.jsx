@@ -1,4 +1,4 @@
-import { chosen, kinds } from "../printing/ProcessDialog";
+import { chosen, kinds } from "../printing/options";
 import { sheetHost } from "../components";
 import { hasWork, named } from "../processes";
 import "../printing/printTable.css";

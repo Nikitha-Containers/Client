@@ -12,7 +12,6 @@ import { hasWork } from "../processes";
 import useNextOrder from "../useNextOrder";
 import useWorkflow from "../useWorkflow";
 import WorkflowNotice from "../WorkflowNotice";
-import EditFlimPlateOld from "./EditFlimPlateOld";
 import FilmTable from "./FilmTable";
 
 const place = departments["Flim Plate"];
@@ -167,9 +166,7 @@ function FilmPlate({ design }) {
 }
 
 export default function EditFlimPlate() {
-  const { state, pathname } = useLocation();
+  const { state } = useLocation();
   if (!state?.design) return <Navigate to={place.list} replace />;
-  // The earlier design stays available for comparison.
-  if (pathname.endsWith("_old")) return <EditFlimPlateOld />;
   return <FilmPlate design={state.design} />;
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button } from "@mui/material";
-import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import server from "../../../server/server";
 import socket from "../../../server/socket";
 import FileViewer from "../../components/FileViewer";
@@ -73,33 +72,6 @@ export function useArtwork(id) {
         artworkFiles(data),
       ),
   };
-}
-
-export function ArtworkButton({ artwork, size }) {
-  const { data, failed, reload, view } = artwork;
-  const file = data?.current || data?.next;
-  const name = file?.name;
-  return (
-    <span className="aw-button">
-      <Button
-        variant="outlined"
-        size={size}
-        startIcon={<VisibilityOutlined />}
-        disabled={!failed && !name}
-        onClick={failed ? reload : view}
-      >
-        {failed ? "Retry artwork" : "View artwork"}
-      </Button>
-      <span title={name || undefined}>
-        {failed
-          ? "Could not load artwork"
-          : !data
-            ? "Loading artwork…"
-            : (file?.source === "UPLOAD" ? "Uploaded by Planning: " : "") +
-              (name || "No artwork")}
-      </span>
-    </span>
-  );
 }
 
 // What Planning did last, in one line. It is information, not a task.
