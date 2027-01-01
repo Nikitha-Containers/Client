@@ -39,5 +39,14 @@ export function usePlanningData(path) {
     ...state,
     data: state.path === path ? state.data : undefined,
     retry: () => setRefresh((i) => i + 1),
+    // Load now, and wait for it.
+    reload: async () => {
+      try {
+        const { data } = await server.get(path);
+        setState({ data, path, loading: false });
+      } catch {
+        setRefresh((i) => i + 1);
+      }
+    },
   };
 }

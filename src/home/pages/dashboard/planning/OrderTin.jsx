@@ -145,8 +145,12 @@ export default function OrderTin({ line, steps, closed, onFail }) {
   const shown = steps[at];
   const hints = [
     "Standard design, not the customer's artwork.",
-    quiet() ? "Animations are off in Windows. Press Play to see the process." : "",
-    size.guess ? "The tin size is not in the item name, so the shape is approximate." : "",
+    quiet()
+      ? "Animations are off in Windows. Press Play to see the process."
+      : "",
+    size.guess
+      ? "The tin size is not in the item name, so the shape is approximate."
+      : "",
   ].filter(Boolean);
 
   return (
@@ -158,7 +162,9 @@ export default function OrderTin({ line, steps, closed, onFail }) {
             key={key}
             ref={canvas}
             role="img"
-            aria-label={"3D view of the tin at " + shown.name + ". " + shown.status}
+            aria-label={
+              "3D view of the tin at " + shown.name + ". " + shown.status
+            }
           />
           <span className="ot-tag">
             {touring
@@ -223,7 +229,13 @@ export default function OrderTin({ line, steps, closed, onFail }) {
           >
             {s.name}
             <span>
-              {s.done ? "Done" : s.current ? "Now" : closed ? "Stopped" : "Waiting"}
+              {s.done
+                ? "Done"
+                : s.current
+                  ? "Now"
+                  : closed
+                    ? "Stopped"
+                    : "Waiting"}
             </span>
           </button>
         ))}

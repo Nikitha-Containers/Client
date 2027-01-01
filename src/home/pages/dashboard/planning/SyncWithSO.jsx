@@ -126,7 +126,13 @@ export default function SyncWithSO() {
   const stages = snapshot.stages || [];
   // Rows and customer groups have different shapes. Wait for the matching reply.
   const ready = filtered.length > 0 && !!filtered[0].key === grouped;
-  const table = { stages, view: query.view, show, change: setTarget, openOrder };
+  const table = {
+    stages,
+    view: query.view,
+    show,
+    change: setTarget,
+    openOrder,
+  };
 
   return (
     <div ref={root}>
@@ -319,7 +325,7 @@ export default function SyncWithSO() {
         maxWidth="xs"
       >
         <DialogTitle>
-          {restoring ? "Restore" : "Cancel"} SO {target?.saleorder_no} / {" "}
+          {restoring ? "Restore" : "Cancel"} SO {target?.saleorder_no} /{" "}
           {target?.item_line_no}?
         </DialogTitle>
         <DialogContent>

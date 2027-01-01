@@ -1,5 +1,5 @@
-import OrderList from "../OrderList";
+import TeamDashboard from "../work/TeamDashboard";
 
 export default function CoatingDashboard() {
-  return <OrderList title="Coating" editor="/edit_coating" />;
+  return <TeamDashboard team="coating" editor="/edit_coating" />;
 }

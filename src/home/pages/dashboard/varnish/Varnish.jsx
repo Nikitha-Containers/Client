@@ -1,5 +1,10 @@
-import OrderList from "../OrderList";
+import Coming from "../work/Coming";
+import TeamDashboard from "../work/TeamDashboard";
 
 export default function Varnish() {
-  return <OrderList title="Varnish" editor="/edit_varnish" />;
+  return (
+    <TeamDashboard team="varnish" editor="/edit_varnish">
+      <Coming title="Varnish" />
+    </TeamDashboard>
+  );
 }

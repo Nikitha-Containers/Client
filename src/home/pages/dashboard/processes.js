@@ -14,11 +14,6 @@ export const hasWork = (component, stage) =>
       v && typeof v === "object" ? Boolean(v.name) : Number(v) >= 1,
     ),
   );
-// Nothing to do in this department, neither chosen nor planned.
-export const noWork = (design, stage, planned) =>
-  !planned.length &&
-  !Object.values(design?.components || {}).some((c) => hasWork(c, stage));
-
 // Good sheets from the last department that worked on this component, because
 // a department can be skipped.
 const before = ["coating", "printingteam", "varnish"];

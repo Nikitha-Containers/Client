@@ -1,607 +1,541 @@
-import TextField from "@mui/material/TextField";
-import WorkflowNotice from "../WorkflowNotice";
-import useWorkflow from "../useWorkflow";
-import { componentNames, sheetHost } from "../components";
-import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
-import {
-  ArtworkNotice,
-  useArtwork,
-  useDrawing,
-} from "../Artwork";
-import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Button, Select, MenuItem } from "@mui/material";
-
-import "./planning.css";
-import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
-
+import { useMemo, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-
-import "../../../pages/pagestyle.scss";
-
 import {
-  MemoComponentRow,
-  formatDateLocal,
-  SHIFT_CONFIG,
-  EPSILON,
-  useMachineConfig,
-} from "./ComponentRow";
-import { PendingDialog } from "./PlanningDialogs";
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+} from "@mui/material";
 import { usePlanningData } from "../../../../API/usePlanningData";
+import useLeaveGuard, { canLeave } from "../../../components/useLeaveGuard";
+import { ArtworkNotice, useArtwork, useDrawing } from "../Artwork";
+import { componentNames, sheetHost } from "../components";
+import { departments } from "../departments";
+import OrderTop, { OrderFoot, OrderHead } from "../OrderTop";
+import PendingDialog from "../PendingDialog";
+import { hasWork, named } from "../processes";
+import useNextOrder from "../useNextOrder";
+import useWorkflow from "../useWorkflow";
+import WorkflowNotice from "../WorkflowNotice";
+import { Board, StageCard } from "./PlanBoard";
+import {
+  busyOn,
+  dayOf,
+  daysLate,
+  kinds,
+  makePlan,
+  readLoad,
+  teams,
+} from "./makePlan";
+import ChangePlan from "./ChangePlan";
+import {
+  PLATE,
+  bookingsOf,
+  clash,
+  clock,
+  dayName,
+  length,
+  savedRuns,
+  toMinutes,
+  toStamp,
+} from "./schedule";
+import "./planBoard.css";
 
-const PENDING_REASONS = [
+const place = departments.Planning;
+const reasons = [
   "Material Not Available",
   "Machine Breakdown - Mechanical",
   "Machine Breakdown - Electrical",
   "No Man Power",
-  "Flim Plate Damage",
+  "Film Plate Damage",
 ];
+const whole = /^\d{0,9}$/;
 
-// Helper Functions
-
-const getBookings = (design, planKey) =>
-  design?.planning_work_details?.[planKey]?.bookings ?? [];
-
-const buildPlanningSection = (bookings = []) => {
-  const section = {};
-
-  bookings.forEach((b) => {
-    if (!section[b.component]) section[b.component] = [];
-
-    let row = section[b.component].find((r) => r.process === b.process);
-    if (!row) {
-      row = {
-        process: b.process,
-        machine: b.machine,
-        startDate: "",
-        endDate: "",
-        slots: {},
-      };
-      section[b.component].push(row);
-    }
-
-    const date = formatDateLocal(b.shift_from_dt);
-    const shiftHours = SHIFT_CONFIG[b.shift]?.hours ?? 8;
-    const allocH = b.allocated_hours ?? shiftHours;
-    if (allocH <= EPSILON) return;
-
-    if (!row.slots[date]) row.slots[date] = {};
-    row.slots[date][b.shift] = {
-      allocatedHours: allocH,
-      shiftCapacityHours: shiftHours,
-      remainingHours: shiftHours - allocH,
-      plannedSheets: b.planned_sheets ?? null,
-      isManual: false,
-    };
-  });
-
-  Object.values(section).forEach((rows) => {
-    rows.forEach((row) => {
-      const dates = Object.keys(row.slots).sort();
-      if (dates.length) {
-        row.startDate = dates[0];
-        row.endDate = dates[dates.length - 1];
-      }
-    });
-  });
-
-  return section;
-};
-
-const generateBookings = (planningSection) => {
-  const bookings = [];
-
-  Object.entries(planningSection).forEach(([componentName, rows]) => {
-    rows.forEach((row) => {
-      if (!row.machine) return;
-
-      Object.entries(row.slots || {}).forEach(([date, shifts]) => {
-        Object.entries(shifts).forEach(([shift, slot]) => {
-          if (!slot || slot.allocatedHours <= EPSILON) return;
-
-          const cfg = SHIFT_CONFIG[shift];
-          const toDate = cfg.crossDay
-            ? formatDateLocal(
-                new Date(new Date(date).setDate(new Date(date).getDate() + 1)),
-              )
-            : date;
-
-          bookings.push({
-            component: componentName,
-            process: row.process,
-            machine: row.machine,
-            shift,
-            allocated_hours: parseFloat(slot.allocatedHours.toFixed(6)),
-            planned_sheets: slot.plannedSheets ?? null,
-            shift_from_dt: `${date}T${cfg.from}:00`,
-            shift_to_dt: `${toDate}T${cfg.to}:00`,
-          });
-        });
-      });
-    });
-  });
-
-  return bookings;
-};
-
-function EditPlan() {
+function Planning({ design }) {
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const { design } = state || {};
   const flow = useWorkflow(design, "planning");
-  const machineConfig = useMachineConfig();
-  const capacity = usePlanningData(
-    design?.unique_id
-      ? "/design/capacity?exclude=" + encodeURIComponent(design.unique_id)
-      : null,
-  );
-  const unavailable = capacity.loading || !capacity.data?.shifts;
-
-  useEffect(() => {
-    if (!design) {
-      toast.error("No design selected. Redirecting to dashboard.");
-      navigate("/planning_dashboard", { replace: true });
-    }
-  }, [design, navigate]);
-
-  const [components, setComponents] = useState({});
+  const artwork = useArtwork(design.unique_id);
   const drawing = useDrawing(design);
-  const artwork = useArtwork(design?.unique_id);
-  const [openPending, setOpenPending] = useState(false);
-  const [pendingData, setPendingData] = useState({
-    reason: "",
-    otherReason: "",
-  });
-
-  const [sectionMachines, setSectionMachines] = useState({
-    coating: "",
-    printing: "",
-    varnish: "",
-  });
-
-  const [available, setAvailable] = useState(
-    design?.planning_work_details?.availableSheets || {},
+  const openNext = useNextOrder(place);
+  const load = usePlanningData(
+    "/design/machine-load?exclude=" + encodeURIComponent(design.unique_id),
   );
-  const [planningData, setPlanningData] = useState({
-    coating: {},
-    printing: {},
-    varnish: {},
-  });
-
-  // Stable booking arrays
-  const coatingBookings = useMemo(
-    () => getBookings(design, "coating_machine_plan"),
-    [design],
-  );
-  const printingBookings = useMemo(
-    () => getBookings(design, "printing_machine_plan"),
-    [design],
-  );
-  const varnishBookings = useMemo(
-    () => getBookings(design, "varnish_machine_plan"),
-    [design],
-  );
-
-  const crossOrderShiftMap = capacity.data?.shifts ?? {};
-
-  // Initial empty component map
-  const initialComponentsState = useMemo(
-    () =>
-      Object.fromEntries(
-        componentNames.map((n) => [
-          n,
-          {
-            length: "",
-            breadth: "",
-            thickness: "",
-            ups: "",
-            sheets: "",
-            file: null,
-          },
+  const config = usePlanningData("/machine/all");
+  const complete = design.planning_status === 2;
+  const saved = useMemo(() => design.planning_work_details || {}, [design]);
+  const [form, setForm] = useState(() => {
+    const old = saved.schedule || {};
+    return {
+      wash: String(old.wash ?? 30),
+      plate: String(old.plate ?? PLATE),
+      general: Boolean(old.general),
+      available: Object.fromEntries(
+        Object.entries(saved.availableSheets || {}).map(([k, v]) => [
+          k,
+          String(v ?? ""),
         ]),
       ),
-    [],
-  );
-
-  // Effects
-
-  useEffect(() => {
-    if (!design?.components) return;
-    setComponents(() => {
-      const updated = { ...initialComponentsState };
-      Object.entries(design.components).forEach(([name, comp]) => {
-        if (updated[name]) updated[name] = { ...comp };
-      });
-      return updated;
-    });
-  }, [design, initialComponentsState]);
-
-  useEffect(() => {
-    if (!design?.planning_work_details) return;
-    setPlanningData({
-      coating: buildPlanningSection(coatingBookings),
-      printing: buildPlanningSection(printingBookings),
-      varnish: buildPlanningSection(varnishBookings),
-    });
-
-    const getFirstMachine = (bookings) =>
-      bookings.length ? bookings[0].machine : "";
-
-    setSectionMachines({
-      coating: getFirstMachine(coatingBookings),
-      printing: getFirstMachine(printingBookings),
-      varnish: getFirstMachine(varnishBookings),
-    });
-  }, [design, coatingBookings, printingBookings, varnishBookings]);
-
-  useEffect(() => {
-    const reason = design?.planning_pending_details?.pending_reason;
-    if (!reason) return;
-    setPendingData({
-      reason: PENDING_REASONS.includes(reason) ? reason : "Others",
-      otherReason: PENDING_REASONS.includes(reason) ? "" : reason,
-    });
-  }, [design]);
-
-  // User Shift Order
-
-  const usedShiftMap = useMemo(() => {
-    const map = {};
-
-    const add = (machine, date, shift, hours) => {
-      const key = `${machine}_${date}_${shift}`;
-      if (!map[key]) map[key] = { usedHours: 0 };
-      map[key].usedHours += hours;
-    };
-
-    Object.values(planningData).forEach((section) => {
-      Object.values(section).forEach((rows) => {
-        rows.forEach((row) => {
-          if (!row.machine) return;
-          Object.entries(row.slots || {}).forEach(([date, shifts]) => {
-            Object.entries(shifts).forEach(([shift, slot]) => {
-              add(row.machine, date, shift, slot.allocatedHours || 0);
-            });
-          });
-        });
-      });
-    });
-
-    return map;
-  }, [planningData]);
-
-  // The lid and Lid Inner are one sheet, so their stock is entered once.
-  const inner = sheetHost("Lid Inner", design?.components || {});
-  // Filtered component list
-  const filteredComponents = useMemo(
-    () =>
-      Object.entries(components).filter(([key]) =>
-        Object.keys(design?.components || {}).includes(key),
+      stages: Object.fromEntries(
+        kinds.map(([kind]) => {
+          const s = old[kind] || {};
+          const first = saved[kind + "_machine_plan"]?.bookings?.[0];
+          return [
+            kind,
+            {
+              machine: s.machine ?? first?.machine ?? null,
+              start: s.start ? toMinutes(s.start) : null,
+              perRun: s.perRun ?? null,
+              forced: Boolean(s.forced),
+              grouped: Boolean(s.grouped),
+            },
+          ];
+        }),
       ),
-    [components, design],
+    };
+  });
+  const [day, setDay] = useState(null);
+  const [dirty, setDirty] = useState(false);
+  const [ask, setAsk] = useState(null);
+  const [changing, setChanging] = useState(false);
+  const locked = flow.disabled;
+  useLeaveGuard(dirty && !flow.busy);
+
+  const parts = useMemo(
+    () =>
+      componentNames
+        .filter((n) => design.components?.[n])
+        .map((n) => [n, design.components[n]])
+        .filter(([, c]) => c.selected !== false),
+    [design],
   );
+  const inner = sheetHost("Lid Inner", design.components || {});
+  const known = load.data && config.data;
+  const times = useMemo(() => load.data && readLoad(load.data), [load.data]);
+  const stages = useMemo(() => {
+    if (!known) return null;
+    const machines = config.data.data || [];
+    if (!complete) return makePlan({ parts, machines, load: times, form });
+    return kinds.map(([kind, title]) => {
+      const bookings = saved[kind + "_machine_plan"]?.bookings || [];
+      const { runs, pieces } = savedRuns(bookings);
+      return {
+        kind,
+        title,
+        runs,
+        pieces,
+        machine: bookings[0]?.machine,
+        machines: runs.length
+          ? machines
+              .filter((m) => m.machine_type === kind)
+              .map((m) => ({
+                name: m.machine_name,
+                busy: busyOn(times, m.machine_name),
+              }))
+          : [],
+      };
+    });
+  }, [known, config.data, times, parts, form, complete, saved]);
 
-  const handleViewFile = (componentName) => {
-    const component = components[componentName];
-    drawing.view(component?.file, componentName);
+  const change = (value) => {
+    setDirty(true);
+    setForm((f) => ({ ...f, ...value }));
   };
+  function changeStage(kind, value) {
+    if (value.start != null) setDay(dayOf(value.start));
+    else if ("start" in value) setDay(null);
+    change({
+      stages: {
+        ...form.stages,
+        [kind]: { ...form.stages[kind], ...value },
+      },
+    });
+  }
 
-  const validatePending = () => {
-    if (!pendingData?.reason) {
-      toast.error("Please Select Pending Reason");
-      return false;
-    }
-    if (pendingData.reason === "Others" && !pendingData.otherReason.trim()) {
-      toast.error("Please Enter Pending Reason");
-      return false;
-    }
-    return true;
-  };
-
-  // Handle Submit
-
-  const handleSubmit = async (status) => {
-    try {
-      if (status === "FINAL") {
-        if (unavailable)
-          return toast.error("Check machine availability before submitting.");
-        const hasIncomplete = Object.values(planningData).some((section) =>
-          Object.values(section).some((rows) =>
-            rows.some((row) => {
-              const touched = row.machine || row.startDate || row.endDate;
-              const valid =
-                row.machine &&
-                row.startDate &&
-                row.endDate &&
-                Object.keys(row.slots || {}).length > 0;
-              return touched && !valid;
-            }),
-          ),
-        );
-        if (hasIncomplete) {
-          toast.error("Incomplete planning: select machine, dates and shifts");
-          return;
-        }
-      }
-
-      if (
-        Object.values(available).some(
-          (v) =>
-            v !== "" &&
-            (!/^\d+$/.test(String(v)) || !Number.isSafeInteger(Number(v))),
-        )
+  const ends = (stages || []).filter((s) => s.pieces.length);
+  const first = ends.length
+    ? Math.min(...ends.map((s) => s.pieces[0].from))
+    : null;
+  const finish = ends.length
+    ? Math.max(...ends.map((s) => s.pieces.at(-1).to))
+    : null;
+  const working = ends
+    .flatMap((s) => s.pieces)
+    .reduce((n, p) => n + p.to - p.from, 0);
+  const now = known ? toMinutes(load.data.now) : 0;
+  const problem = stages?.find((s) => s.error);
+  const short = parts
+    .filter(
+      ([n, c]) =>
+        !(inner && n === "Lid Inner") &&
+        form.available[n] &&
+        Number(form.available[n]) < Number(c.sheets),
+    )
+    .map(
+      ([n, c]) =>
+        `${n}: only ${Number(form.available[n]).toLocaleString("en-IN")} of ${Number(c.sheets).toLocaleString("en-IN")} sheets are available.`,
+    );
+  const late = daysLate(finish, design.due_date);
+  const overdue = daysLate(now, design.due_date) > 0;
+  const lateText = `${late} ${late === 1 ? "day" : "days"} after the due date`;
+  // Work that no team has started can still move.
+  const movable = complete
+    ? ends.filter(
+        (s) =>
+          design[teams[s.kind] + "_status"] !== 2 &&
+          !design[teams[s.kind] + "_started_at"],
       )
-        return toast.error("Check available sheet counts.");
-      const coatingBk = generateBookings(planningData.coating);
-      const printingBk = generateBookings(planningData.printing);
-      const varnishBk = generateBookings(planningData.varnish);
+    : [];
+  const stopped = movable
+    .map((s) => ({
+      ...s,
+      stop: clash(
+        s.pieces,
+        busyOn(times, s.machine).filter((b) => b.stop),
+      ),
+    }))
+    .find((s) => s.stop);
+  const reason = String(
+    design.planning_pending_details?.pending_reason ?? "",
+  ).replace("Flim Plate Damage", reasons[4]); // An older spelling.
 
-      if (
-        status === "FINAL" &&
-        Object.values(design.components || {}).some(
-          (c) => !(c.coating?.none && c.printingColor?.none && c.varnish?.none),
-        ) &&
-        !coatingBk.length &&
-        !printingBk.length &&
-        !varnishBk.length
-      ) {
-        toast.error("Please plan at least one machine shift");
-        return;
-      }
-
-      if (status === "PENDING" && !validatePending()) return;
-
-      const planningStatus =
-        status === "FINAL" ? 2 : status === "PENDING" ? 1 : 0;
-
-      const payload = {
+  async function save(status, why, next) {
+    setAsk(null);
+    try {
+      const done = await flow.save({
         unique_id: design.unique_id,
-        planning_status: planningStatus,
+        planning_status: status,
         planning_work_details: {
           availableSheets: Object.fromEntries(
-            Object.entries(available)
-              .filter(([, v]) => v !== "")
-              .map(([k, v]) => [k, Number(v)]),
+            Object.entries(form.available)
+              .filter(([n, v]) => v !== "" && design.components?.[n])
+              .map(([n, v]) => [n, Number(v)]),
           ),
-          coating_machine_plan: { bookings: coatingBk },
-          printing_machine_plan: { bookings: printingBk },
-          varnish_machine_plan: { bookings: varnishBk },
+          ...Object.fromEntries(
+            kinds.map(([kind]) => {
+              const s = stages?.find((x) => x.kind === kind);
+              return [
+                kind + "_machine_plan",
+                {
+                  bookings: s?.pieces.length
+                    ? bookingsOf(s.runs, s.pieces, s.machine, form.general)
+                    : [],
+                },
+              ];
+            }),
+          ),
+          schedule: {
+            wash: Number(form.wash) || 0,
+            plate: Number(form.plate) || 0,
+            general: form.general,
+            ...Object.fromEntries(
+              kinds.map(([kind]) => {
+                const s = form.stages[kind];
+                return [
+                  kind,
+                  { ...s, start: s.start == null ? null : toStamp(s.start) },
+                ];
+              }),
+            ),
+          },
         },
-        planning_pending_details:
-          status === "PENDING"
-            ? {
-                pending_reason:
-                  pendingData.reason === "Others"
-                    ? pendingData.otherReason
-                    : pendingData.reason,
-              }
-            : design?.planning_pending_details || {},
-      };
-
-      if (!(await flow.save(payload))) return;
-
-      toast[status === "PENDING" ? "error" : "success"](
-        status === "PENDING"
-          ? "Design moved to Pending"
-          : "Design saved successfully",
-      );
-      navigate("/planning_dashboard");
-    } catch (err) {
+        planning_pending_details: { pending_reason: why },
+      });
+      if (!done) return;
+      setDirty(false);
+      toast.success(status === 1 ? "Saved as pending" : "Plan saved");
+      if (next) return openNext(design.unique_id);
+      navigate(place.list, { replace: true });
+    } catch (error) {
+      load.retry();
       toast.error(
-        err.response?.data?.error || err.message || "Something went wrong",
+        error.response?.data?.message || "Could not save the plan. Try again.",
       );
     }
-  };
-
-  const renderMachineSection = (
-    title,
-    processType,
-    existingBookings,
-    planningKey,
-  ) => (
-    <section className="np-panel" id={"plan-" + processType}>
-      <div className="np-section-title">
-        <h2>{title}</h2>
-        <div className="np-machine">
-          <span>Machine</span>
-          <Select
-            inputProps={{ "aria-label": title + " machine" }}
-            size="small"
-            value={sectionMachines[planningKey]}
-            displayEmpty
-            onChange={(e) => {
-              const machine = e.target.value;
-              setSectionMachines((prev) => ({
-                ...prev,
-                [planningKey]: machine,
-              }));
-            }}
-            sx={{ minWidth: 180 }}
-          >
-            <MenuItem value="" disabled>
-              Select Machine
-            </MenuItem>
-
-            {machineConfig[processType]?.machines?.map((m) => (
-              <MenuItem key={m} value={m}>
-                {m}
-              </MenuItem>
-            ))}
-          </Select>
-        </div>
-      </div>
-      <div className="np-grid np-labels">
-        {[
-          "Component",
-          "Sheet size",
-          "Sheets",
-          "Source",
-          "Process",
-          "Start date",
-          "End date",
-          "Shift",
-          "Info",
-        ].map((label) => (
-          <span key={label}>{label}</span>
-        ))}
-      </div>
-      <div className="np-rows">
-        {/* Rows */}
-        {filteredComponents.map(([key, component]) => (
-          <MemoComponentRow
-            machineConfig={machineConfig}
-            key={`${processType}-${key}`}
-            component={component}
-            name={key}
-            onViewFile={handleViewFile}
-            totalQty={design?.item_quantity}
-            processType={processType}
-            existingBookings={existingBookings}
-            usedShiftMap={usedShiftMap}
-            crossOrderShiftMap={crossOrderShiftMap}
-            currentUniqueId={design?.unique_id}
-            sectionMachine={sectionMachines[planningKey]}
-            onPlanningChange={(data) =>
-              setPlanningData((prev) => ({
-                ...prev,
-                [planningKey]: { ...prev[planningKey], [key]: data },
-              }))
-            }
-          />
-        ))}
-      </div>
-    </section>
-  );
-
-  if (!design) return null;
-
-  const calendar = sessionStorage
-    .getItem("sidemenus")
-    ?.split(",")
-    .includes("Machine Calendar") && (
-    <Button
-      startIcon={<CalendarMonthOutlinedIcon />}
-      onClick={() => navigate("/machine_calendar")}
-    >
-      Machine calendar
-    </Button>
-  );
+  }
+  function submit(next) {
+    if (!stages) return toast.error("The machine times are not loaded yet.");
+    if (problem) return toast.error(`${problem.title}: ${problem.error}`);
+    const warnings = [
+      ...stages.filter((s) => s.warning).map((s) => `${s.title}: ${s.warning}`),
+      ...stages
+        .filter((s) => s.unchosen)
+        .map((s) => `${s.title}: no colour was chosen, so it is not planned.`),
+      ...short,
+      // An order that is late already says so at the top.
+      ...(late > 0 && !overdue ? [`The plan finishes ${lateText}.`] : []),
+    ];
+    if (warnings.length) return setAsk({ warnings, next });
+    save(2, reason, next);
+  }
 
   return (
-    <div className="ss-page d7 d7-form np-form">
-      <div>
-          <OrderHead title="Production planning" home="/planning_dashboard">
-            {calendar}
-          </OrderHead>
-        <WorkflowNotice flow={flow} />
-        <ArtworkNotice artwork={artwork} />
-        {capacity.error && (
-          <div role="alert">
-            Machine availability unavailable.{" "}
-            <Button onClick={capacity.retry}>Retry</Button>
+    <div className="ss-page d7 d7-form pb-form">
+      <OrderHead title="Production planning" home={place.list}>
+        {movable.length > 0 && !changing && (
+          <Button variant="outlined" onClick={() => setChanging(true)}>
+            Change plan
+          </Button>
+        )}
+      </OrderHead>
+      <WorkflowNotice flow={flow} />
+      <ArtworkNotice artwork={artwork} />
+      <OrderTop
+        order={design}
+        status={design.planning_status}
+        artwork={artwork}
+      />
+      {stopped && (
+        <div className="pb-alert" role="alert">
+          {stopped.machine} is stopped ({stopped.stop.reason}) from{" "}
+          {dayName(stopped.stop.from)}, {clock(stopped.stop.from)} to{" "}
+          {dayName(stopped.stop.to)}, {clock(stopped.stop.to)}. {stopped.title}{" "}
+          of this order needs a new time.
+        </div>
+      )}
+      <section className="ss-panel pb-job" aria-label="Sheets">
+        <ul>
+          {parts.map(([n, c]) => (
+            <li key={n}>
+              <div>
+                <h2>{n}</h2>
+                <p>
+                  {[c.length, c.breadth, c.thickness]
+                    .filter(Boolean)
+                    .join(" × ")}
+                  ,{" "}
+                  <b>{Number(c.sheets || 0).toLocaleString("en-IN")} sheets</b>{" "}
+                  needed
+                </p>
+                {c.file && (
+                  <button
+                    type="button"
+                    className="ss-link"
+                    onClick={() => drawing.view(c.file, n)}
+                  >
+                    View file
+                  </button>
+                )}
+              </div>
+              {inner && n === "Lid Inner" ? (
+                <p>Same sheet as {inner}</p>
+              ) : (
+                <TextField
+                  size="small"
+                  label="Available sheets"
+                  disabled={locked}
+                  InputLabelProps={{ shrink: true }}
+                  value={form.available[n] ?? ""}
+                  error={short.some((x) => x.startsWith(n + ":"))}
+                  inputProps={{
+                    inputMode: "numeric",
+                    "aria-label": n + " available sheets",
+                  }}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!whole.test(v)) return;
+                    change({
+                      available: {
+                        ...form.available,
+                        [n]: v,
+                        ...(n === inner && { "Lid Inner": v }),
+                      },
+                    });
+                  }}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+        {!complete && (
+          <div>
+            <TextField
+              size="small"
+              label="Wash time (min)"
+              disabled={locked}
+              value={form.wash}
+              inputProps={{ inputMode: "numeric" }}
+              onChange={(e) =>
+                /^\d{0,3}$/.test(e.target.value) &&
+                change({ wash: e.target.value })
+              }
+            />
+            {parts.filter(([, c]) => hasWork(c, "printingteam")).length > 1 && (
+              <TextField
+                size="small"
+                label="Plate change (min)"
+                className="pb-wide"
+                disabled={locked}
+                value={form.plate}
+                inputProps={{ inputMode: "numeric" }}
+                onChange={(e) =>
+                  /^\d{0,3}$/.test(e.target.value) &&
+                  change({ plate: e.target.value })
+                }
+              />
+            )}
+            <div className="pb-per">
+              <span>Working hours</span>
+              <span role="group" aria-label="Working hours">
+                {[
+                  ["3 shifts", false],
+                  ["General shift", true],
+                ].map(([name, value]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    disabled={locked}
+                    aria-pressed={form.general === value}
+                    onClick={() => change({ general: value })}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </span>
+            </div>
           </div>
         )}
-        {capacity.loading && (
-          <div role="status">Checking machine availability…</div>
-        )}
-          <OrderTop
-            order={design}
-            status={design.planning_status}
-            artwork={artwork}
-          />
-        <nav className="np-jump" aria-label="Jump to process">
-          {["coating", "printing", "varnish"].map((key, i) => (
-            <button
-              key={key}
-              onClick={() =>
-                document
-                  .getElementById("plan-" + key)
-                  ?.scrollIntoView({ block: "start" })
-              }
-            >
-              <b>{i + 1}</b>
-              {key}
-            </button>
-          ))}
-        </nav>
-        {filteredComponents.length > 0 && (
-          <section className="np-panel" style={{ padding: 16 }}>
-            <h3>Available sheets for this order</h3>
-            <p>
-              Enter the verified allocation for each component. Leave unknown
-              quantities blank.
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {filteredComponents
-                .filter(([k]) => !inner || k !== "Lid Inner")
-                .map(([k, c]) => (
-                  <TextField
-                    key={k}
-                    size="small"
-                    label={
-                      (k === inner ? k + " with Lid Inner" : k) +
-                      " · Required " +
-                      (c.sheets || "—")
-                    }
-                    value={available[k] ?? ""}
-                    onChange={(e) =>
-                      setAvailable({
-                        ...available,
-                        [k]: e.target.value,
-                        ...(k === inner && { "Lid Inner": e.target.value }),
-                      })
-                    }
-                    inputProps={{ inputMode: "numeric" }}
-                  />
-                ))}
-            </div>
-          </section>
-        )}
-        {/* Machine plan sections */}
-        {renderMachineSection(
-          "Coating plan",
-          "coating",
-          coatingBookings,
-          "coating",
-        )}
-        {renderMachineSection(
-          "Printing plan",
-          "printing",
-          printingBookings,
-          "printing",
-        )}
-        {renderMachineSection(
-          "Varnish plan",
-          "varnish",
-          varnishBookings,
-          "varnish",
-        )}
-
-        {drawing.viewer}
-
-        {/* Pending dialog */}
-        <PendingDialog
-          open={openPending}
-          onClose={() => setOpenPending(false)}
-          pendingData={pendingData}
-          setPendingData={setPendingData}
-          onSave={() => {
-            if (!validatePending()) return;
-            setOpenPending(false);
-            handleSubmit("PENDING");
+      </section>
+      {load.error || config.error ? (
+        <section className="ss-panel pb-none" role="alert">
+          Could not load the machine times.
+          <Button
+            variant="outlined"
+            onClick={() => {
+              load.retry();
+              config.retry();
+            }}
+          >
+            Retry
+          </Button>
+        </section>
+      ) : !stages ? (
+        <section className="ss-panel pb-none" role="status">
+          Loading the machine times…
+        </section>
+      ) : changing ? (
+        <ChangePlan
+          design={design}
+          parts={parts}
+          machines={config.data.data || []}
+          load={times}
+          stages={stages}
+          onClose={() => setChanging(false)}
+          onSaved={() => {
+            toast.success("New plan saved");
+            navigate(place.list, { replace: true });
           }}
         />
-      </div>
-
+      ) : (
+        <>
+          <Board
+            stages={stages}
+            day={day ?? dayOf(first ?? now)}
+            first={dayOf(Math.min(now, first ?? now))}
+            now={now}
+            locked={locked}
+            onDay={setDay}
+            onPlace={(kind, machine, start) =>
+              changeStage(kind, {
+                machine,
+                start,
+                ...(machine !== stages.find((s) => s.kind === kind).machine && {
+                  perRun: null,
+                }),
+              })
+            }
+          />
+          <div className="pb-stages">
+            {stages.map((s) => (
+              <StageCard
+                key={s.kind}
+                stage={s}
+                many={parts.length > 1}
+                locked={locked}
+                label={(process, part) =>
+                  named(process, design.components[part])
+                }
+                onChange={changeStage}
+              />
+            ))}
+          </div>
+        </>
+      )}
+      {!changing && (
         <OrderFoot
           flow={flow}
-          disabled={unavailable}
-          onCancel={() => navigate("/planning_dashboard")}
-          onPending={() => setOpenPending(true)}
-          onSubmit={() => handleSubmit("FINAL")}
+          disabled={!stages}
+          note={
+            problem ? (
+              <span className="d7-bad">Check the times marked in red</span>
+            ) : finish == null ? (
+              ""
+            ) : (
+              <>
+                <b className="good">
+                  Finishes {dayName(finish)}, {clock(finish)}
+                </b>
+                <small className="pb-total">
+                  Machine time {length(working)}, with wash
+                  {late > 0 && <span className="d7-bad">. {lateText}</span>}
+                </small>
+              </>
+            )
+          }
+          onCancel={() =>
+            canLeave() && navigate(place.list, { replace: dirty })
+          }
+          onPending={() => setAsk({ pending: true })}
+          onSubmit={() => submit(false)}
+          onNext={locked && !flow.busy ? undefined : () => submit(true)}
         />
+      )}
+      {drawing.viewer}
+      {ask?.warnings && (
+        <Dialog
+          open
+          onClose={() => setAsk(null)}
+          className="ss-dialog"
+          maxWidth="xs"
+          fullWidth
+          aria-labelledby="pb-warn"
+        >
+          <DialogTitle id="pb-warn">Submit with these problems?</DialogTitle>
+          <DialogContent>
+            <ul className="d7-warnings">
+              {ask.warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+            <p>You cannot change the plan after you submit it.</p>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setAsk(null)}>Go back</Button>
+            <Button
+              variant="contained"
+              onClick={() => save(2, reason, ask.next)}
+            >
+              Submit anyway
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {ask?.pending && (
+        <PendingDialog
+          reasons={reasons}
+          value={reason}
+          onClose={() => setAsk(null)}
+          onSave={(why) => save(1, why)}
+        />
+      )}
     </div>
   );
 }
 
-export default EditPlan;
+export default function EditPlan() {
+  const { state } = useLocation();
+  if (!state?.design) return <Navigate to={place.list} replace />;
+  return <Planning key={state.design.unique_id} design={state.design} />;
+}

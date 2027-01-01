@@ -1,9 +1,7 @@
 import WorkflowNotice from "./WorkflowNotice";
-import { named } from "./processes";
 import OrderTop, { OrderFoot, OrderHead } from "./OrderTop";
 import {
   Button,
-  MenuItem,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -47,87 +45,6 @@ export function ProductionPage({
       {children}
       <OrderFoot {...{ flow, onCancel, onPending, onSubmit }} />
     </div>
-  );
-}
-
-function Person({ label, employees, value, error, onChange }) {
-  return (
-    <TextField
-      size="small"
-      select
-      label={label}
-      value={value || ""}
-      onChange={(e) => onChange(e.target.value)}
-      error={!!error}
-      helperText={error ? "Required" : ""}
-    >
-      <MenuItem disabled value="">
-        Select
-      </MenuItem>
-      {employees.map((e) => (
-        <MenuItem key={e._id} value={e.emp_id}>
-          {e.name}
-        </MenuItem>
-      ))}
-    </TextField>
-  );
-}
-
-export function Crew({
-  instructors,
-  operators,
-  planningData,
-  instructorName,
-  instructorError,
-  setInstructorName,
-  setInstructorError,
-  operatorMap,
-  operatorErrors,
-  setOperatorMap,
-  setOperatorErrors,
-}) {
-  return (
-    <section className="pr-panel">
-      <div className="pr-title">
-        <h2>Shift assignments</h2>
-        <Person
-          label="Instructor"
-          employees={instructors}
-          value={instructorName}
-          error={instructorError}
-          onChange={(v) => {
-            setInstructorName(v);
-            setInstructorError(false);
-          }}
-        />
-      </div>
-      {!planningData.length && (
-        <p className="pr-empty">No shifts planned for this order.</p>
-      )}
-      {planningData.map(({ date, shifts }) => (
-        <div key={date} className="pr-crew">
-          <strong>{date}</strong>
-          {["General", "Shift 1", "Shift 2", "Shift 3"]
-            .filter((shift) => shifts.includes(shift))
-            .map((shift) => {
-              const key = date + "_" + shift;
-              return (
-                <Person
-                  key={key}
-                  label={shift + " operator"}
-                  employees={operators}
-                  value={operatorMap[key]}
-                  error={operatorErrors[key]}
-                  onChange={(v) => {
-                    setOperatorMap((prev) => ({ ...prev, [key]: v }));
-                    setOperatorErrors((prev) => ({ ...prev, [key]: false }));
-                  }}
-                />
-              );
-            })}
-        </div>
-      ))}
-    </section>
   );
 }
 
@@ -175,75 +92,6 @@ function Part({ name, component, sheets, calculated, onViewFile }) {
         Source file
       </Button>
     </div>
-  );
-}
-
-export function Process({
-  timer,
-  process,
-  plan,
-  status,
-  start,
-  stop,
-  toggle,
-  complete,
-  startTime,
-  clock,
-  end,
-  idle,
-  total,
-  ...part
-}) {
-  const running = timer.status === "RUNNING";
-  return (
-    <article className="pr-process" aria-label={part.name + " " + process}>
-      <div className="pr-meta">
-        <Part {...part} />
-        <Fact label="Process">{named(process, part.component)}</Fact>
-        <Fact label="Machine">{plan.machine || "Unassigned"}</Fact>
-        <Fact label="Plan">{plan.plan || "–"}</Fact>
-      </div>
-      <div className="pr-time">
-        <div className="pr-controls">
-          <Button
-            size="small"
-            variant="contained"
-            disabled={timer.status !== "IDLE"}
-            onClick={start}
-          >
-            Start
-          </Button>
-          <Button
-            size="small"
-            variant="outlined"
-            disabled={!running}
-            onClick={toggle}
-          >
-            {timer.coRunning ? "End CO" : "Start CO"}
-          </Button>
-          <Button
-            size="small"
-            variant="outlined"
-            color="error"
-            disabled={!running}
-            onClick={stop}
-          >
-            Stop
-          </Button>
-        </div>
-        <Fact label="Started">{startTime || "–"}</Fact>
-        <Fact label={running ? "Live time" : "Ended"}>
-          {(running ? clock : end) || "–"}
-        </Fact>
-        <Fact label="Idle time (CO)">{idle}</Fact>
-        <Fact label="Total time">{total || "–"}</Fact>
-        <Completion
-          value={status}
-          disabled={timer.status !== "STOPPED"}
-          onChange={complete}
-        />
-      </div>
-    </article>
   );
 }
 

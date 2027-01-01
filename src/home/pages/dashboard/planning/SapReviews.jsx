@@ -35,7 +35,11 @@ const fields = {
   artwork: "Artwork",
 };
 const value = (key, v) =>
-  v == null || v === "" ? "—" : key === "due_date" ? String(v).slice(0, 10) : String(v);
+  v == null || v === ""
+    ? "—"
+    : key === "due_date"
+      ? String(v).slice(0, 10)
+      : String(v);
 const label = (r) =>
   r.pending ? "Review required" : r.decision ? actions[r.decision] : "Recorded";
 const timestamp = (v) =>

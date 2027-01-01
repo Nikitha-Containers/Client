@@ -20,8 +20,7 @@ const labels = (r) => ({
   ACKNOWLEDGE: "Acknowledge",
 });
 const effects = (r) => ({
-  KEEP:
-    "Work continues with the design quantity of " + fmt(r.designQty) + ".",
+  KEEP: "Work continues with the design quantity of " + fmt(r.designQty) + ".",
   REVISE:
     "Designing must save the order again with " +
     fmt(r.sapQty) +
@@ -48,7 +47,9 @@ function Confirm({ choice, onClose, onSaved }) {
       .get("/sap/reviews/" + encodeURIComponent(row.id), { signal: c.signal })
       .then(({ data }) => {
         if (!data.actions.includes(action))
-          setProblem("This order changed. Close this and check the list again.");
+          setProblem(
+            "This order changed. Close this and check the list again.",
+          );
         else setDetail(data);
       })
       .catch(() => {

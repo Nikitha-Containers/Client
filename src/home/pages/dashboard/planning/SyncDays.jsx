@@ -186,9 +186,7 @@ export default function DayStrip({ info, sync, openHistory }) {
             <button
               key={d.day}
               type="button"
-              className={
-                kind + (progress?.day === d.day ? " syncing" : "")
-              }
+              className={kind + (progress?.day === d.day ? " syncing" : "")}
               aria-pressed={selected.day === d.day}
               aria-label={
                 text(d.day, {

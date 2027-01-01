@@ -1,0 +1,512 @@
+/* The page of the teams at the machines. */
+.wk-tabs,
+.wk-pick > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wk-tabs button,
+.wk-pick button,
+.wk-why button:not(.MuiButton-root) {
+  min-height: 44px;
+  padding: 0 14px;
+  font: 600 14px/1.3 Inter, Arial, sans-serif;
+  color: #33495e;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #b9c9d7;
+  border-radius: 6px;
+}
+.wk-tabs button:hover,
+.wk-pick button:hover,
+.wk-why button:not(.MuiButton-root):hover {
+  border-color: #0072bc;
+}
+.wk-tabs button[aria-pressed="true"],
+.wk-pick button[aria-pressed="true"] {
+  color: #00568c;
+  background: #e6f2fb;
+  border-color: #0072bc;
+}
+.wk-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+.wk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.wk-pick > span:first-child {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #54687c;
+}
+.wk-crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.wk-person {
+  width: 190px;
+}
+.wk-person .MuiInputBase-root {
+  min-height: 44px;
+}
+.wk-day {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.wk-list {
+  overflow: hidden;
+}
+.ss-page .wk-list h2 {
+  padding: 14px 18px 10px;
+  font-size: 15px;
+}
+.wk-list > div + div h2 {
+  border-top: 1px solid #e7edf3;
+}
+.wk-list button {
+  display: block;
+  width: 100%;
+  padding: 12px 14px 12px 18px;
+  font: 400 14px/1.45 Inter, Arial, sans-serif;
+  color: #152b42;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border: 0;
+  border-top: 1px solid #e7edf3;
+  border-left: 4px solid transparent;
+}
+.wk-list button:hover {
+  background: #f8fbfd;
+}
+.wk-list button[aria-pressed="true"] {
+  background: #f1f8fd;
+  border-left-color: #0072bc;
+}
+.wk-list button > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: space-between;
+}
+.wk-list b {
+  font-weight: 600;
+}
+.wk-list small {
+  display: block;
+  font-size: 13px;
+  color: #54687c;
+  overflow-wrap: anywhere;
+}
+.wk-list em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: #54687c;
+}
+.wk-list em.good {
+  color: #126849;
+}
+.wk-list em.bad {
+  color: #9a3412;
+}
+.wk-list em.on,
+.wk-on {
+  color: #00568c;
+}
+.wk-tabs button:focus-visible,
+.wk-pick button:focus-visible,
+.wk-why button:focus-visible,
+.wk-list button:focus-visible,
+.wk-steps button:focus-visible {
+  outline: 3px solid #7cc0ec;
+  outline-offset: -3px;
+}
+.wk-order {
+  overflow: hidden;
+}
+.wk-order > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+.wk-order > header > div:first-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.wk-order > header p {
+  color: #54687c;
+  overflow-wrap: anywhere;
+}
+.ss-page .wk-order > header h2 {
+  font-size: 21px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.wk-order > header .ap-stage {
+  flex: 0 1 240px;
+  min-height: 90px;
+  height: 100px;
+  border-radius: 8px;
+}
+.wk-order > .MuiAlert-root {
+  margin: 0 20px 14px;
+}
+.wk-now {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  background: #f7fbfe;
+  border-top: 1px solid #dae4ec;
+}
+.wk-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.wk-title > div:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.wk-title p:first-child {
+  font-weight: 600;
+}
+.ss-page .wk-now h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.wk-timer {
+  text-align: right;
+}
+.wk-timer b {
+  display: block;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.wk-timer span {
+  color: #54687c;
+}
+.ss-page .wk-when,
+.ss-page .wk-wait {
+  padding: 12px 16px;
+  font-weight: 600;
+  color: #126849;
+  background: #e1f6ed;
+  border-radius: 8px;
+}
+.ss-page .wk-when.late,
+.ss-page .wk-wait {
+  color: #8c5100;
+  background: #fff3d7;
+}
+.wk-now .wk-main {
+  justify-self: start;
+  min-width: 260px;
+  min-height: 60px;
+  padding: 0 28px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.wk-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wk-more:empty {
+  display: none;
+}
+.wk-more .MuiButton-root {
+  min-height: 44px;
+}
+.wk-why > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.wk-why button:not(.MuiButton-root) {
+  min-height: 52px;
+  font-size: 15px;
+}
+.wk-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.wk-count .MuiTextField-root {
+  width: 160px;
+}
+.wk-count .MuiInputBase-root {
+  font-size: 20px;
+  font-weight: 600;
+}
+.wk-count .MuiButton-root {
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.wk-count p {
+  flex: 1 0 100%;
+  font-weight: 600;
+}
+.wk-steps {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.wk-steps li {
+  border-top: 1px solid #e7edf3;
+}
+.wk-steps li.on {
+  background: #f1f8fd;
+}
+.wk-steps li > * {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 20px;
+  font: 400 14px/1.45 Inter, Arial, sans-serif;
+  color: #152b42;
+  text-align: left;
+}
+.wk-steps button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.wk-steps button:hover {
+  background: #f8fbfd;
+}
+.wk-steps i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font: 700 12px/1 Inter, Arial, sans-serif;
+  color: #fff;
+  background: #6b8093;
+  border-radius: 50%;
+}
+.wk-steps i.on {
+  background: #0072bc;
+}
+.wk-steps i.done {
+  background: #126849;
+}
+.wk-steps b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wk-steps small {
+  display: block;
+  font-size: 13px;
+  color: #54687c;
+}
+.wk-steps li > * > span:last-child {
+  max-width: 170px;
+  text-align: right;
+}
+.wk-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid #e7edf3;
+}
+.wk-files:empty {
+  display: none;
+}
+.wk-none {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 20px;
+  color: #54687c;
+}
+.d7 .d7-foot > div {
+  margin-left: auto;
+}
+.wk-coming h2 {
+  padding: 14px 20px 10px;
+}
+.wk-coming ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.wk-coming li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-top: 1px solid #e7edf3;
+}
+.wk-coming b {
+  font-weight: 600;
+}
+.wk-coming small {
+  display: block;
+  font-size: 13px;
+  color: #54687c;
+}
+.wk-coming li > span:last-child {
+  flex: none;
+  text-align: right;
+}
+@container ss (max-width: 860px) {
+  .wk-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The work of now comes first, then the list. */
+  .wk-day > .wk-order {
+    order: -1;
+  }
+}
+@container ss (max-width: 600px) {
+  .wk-crew,
+  .wk-bar > * {
+    width: 100%;
+  }
+  .wk-person {
+    flex: 1 1 130px;
+    width: auto;
+  }
+  .wk-order > header,
+  .wk-now,
+  .wk-steps li > * {
+    padding-inline: 14px;
+  }
+  .wk-order > header .ap-stage {
+    display: none;
+  }
+  .wk-now .wk-main,
+  .wk-count .MuiButton-root {
+    width: 100%;
+    min-width: 0;
+  }
+  .wk-count .MuiTextField-root {
+    flex: 1 1 120px;
+    width: auto;
+  }
+  .wk-more .MuiButton-root {
+    flex: 1 1 auto;
+  }
+  .wk-timer b {
+    font-size: 48px;
+  }
+  .wk-timer {
+    text-align: left;
+  }
+  .wk-steps li > * > span:last-child {
+    max-width: 120px;
+  }
+}
+
+/* Steps that can be dragged */
+.wk-hint {
+  padding: 12px 20px;
+  font-size: 13px;
+  color: #54687c;
+  border-top: 1px solid #e7edf3;
+}
+.wk-steps li {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: #fff;
+}
+.wk-steps li > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.wk-steps li > .wk-grip {
+  display: grid;
+  grid-template-columns: auto;
+  flex: 0 0 48px;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  color: #54687c;
+  cursor: grab;
+  touch-action: none;
+  border-left: 1px solid #eef3f7;
+}
+.wk-steps li.dragged {
+  z-index: 2;
+  cursor: grabbing;
+  user-select: none;
+  opacity: 0.93;
+  background: #fff;
+  box-shadow: 0 6px 20px #16385233;
+}
+.wk-steps li.above::before,
+.wk-steps li.below::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: 4px;
+  content: "";
+  background: #0072bc;
+}
+.wk-steps li.above::before {
+  top: -2px;
+}
+.wk-steps li.below::after {
+  bottom: -2px;
+}
+
+.wk-hint summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.wk-hint ul {
+  padding-left: 18px;
+  margin: 4px 0 0;
+}
+.wk-sure {
+  box-sizing: border-box;
+  flex: 1 0 100%;
+  padding: 14px 16px;
+  color: #9a3412;
+  background: #fff0ea;
+  border-radius: 8px;
+}
+.wk-sure > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ss-page .wk-sure p {
+  font-weight: 400;
+}

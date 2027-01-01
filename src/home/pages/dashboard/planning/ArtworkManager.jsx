@@ -57,7 +57,9 @@ export function Preview({ file, onZoom, missing }) {
       </p>
     );
   if (broken === file.src)
-    return <p>This browser cannot show this image type. Use Zoom to download it.</p>;
+    return (
+      <p>This browser cannot show this image type. Use Zoom to download it.</p>
+    );
   return (
     <button type="button" aria-label="Zoom artwork" onClick={onZoom}>
       <img
@@ -70,7 +72,14 @@ export function Preview({ file, onZoom, missing }) {
 }
 
 // See and change the artwork of one order. Planning's choice applies at once.
-export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) {
+export function ArtworkPanel({
+  id,
+  onSaved,
+  onDirty,
+  onNext,
+  onClose,
+  onBack,
+}) {
   const url = "/artwork/order/" + encodeURIComponent(id);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -96,7 +105,9 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
         })
         .catch((e) => {
           if (!signal?.aborted)
-            setError(e.response?.data?.message || "Could not load the artwork.");
+            setError(
+              e.response?.data?.message || "Could not load the artwork.",
+            );
         }),
     [url],
   );
@@ -217,7 +228,8 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
   const fresh = choice?.art && { ...choice.art, label: "New" };
   const shown = choice && !old ? fresh : now;
   const other = data.changed || data.sapReplaced;
-  const zoom = () => setFiles([shown, choice && (old ? fresh : now)].filter(Boolean));
+  const zoom = () =>
+    setFiles([shown, choice && (old ? fresh : now)].filter(Boolean));
 
   return (
     <section
@@ -270,7 +282,11 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
           className="ap-sap"
           action={
             <>
-              <Button color="inherit" disabled={busy} onClick={() => save(true)}>
+              <Button
+                color="inherit"
+                disabled={busy}
+                onClick={() => save(true)}
+              >
                 Keep current file
               </Button>
               <Button
@@ -284,7 +300,9 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
             </>
           }
         >
-          {sap ? "SAP has another artwork: " + sap.name : "SAP has no artwork now."}
+          {sap
+            ? "SAP has another artwork: " + sap.name
+            : "SAP has no artwork now."}
         </Alert>
       )}
 
@@ -299,7 +317,10 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
             {canUpload && (
               <>
                 <span>JPG, PNG, WEBP or PDF, up to 20 MB</span>
-                <Button variant="contained" onClick={() => input.current.click()}>
+                <Button
+                  variant="contained"
+                  onClick={() => input.current.click()}
+                >
                   Choose a file
                 </Button>
               </>
@@ -330,9 +351,7 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
           <div className="ap-name">
             <b>{shown?.name || "No artwork"}</b>
             <small>
-              {old
-                ? "The file in use now"
-                : "New file, not saved yet"}
+              {old ? "The file in use now" : "New file, not saved yet"}
             </small>
           </div>
           {current && (
@@ -417,7 +436,9 @@ export function ArtworkPanel({ id, onSaved, onDirty, onNext, onClose, onBack }) 
                   <b>SAP file</b>
                   <span>{sap.name}</span>
                 </div>
-                <Button onClick={() => setFiles([{ ...sap, label: "SAP file" }])}>
+                <Button
+                  onClick={() => setFiles([{ ...sap, label: "SAP file" }])}
+                >
                   View
                 </Button>
                 {canUpload && !choice && (

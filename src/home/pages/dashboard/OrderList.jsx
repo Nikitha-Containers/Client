@@ -76,7 +76,7 @@ function Head({ id, sorted, sort, children, ...props }) {
 }
 
 // The dashboard of every department: a list of its orders.
-export default function OrderList({ title, editor }) {
+export default function OrderList({ title, editor, tabs, children }) {
   const list = useDepartmentPage(editor, options);
   const { page, selected, extra, loading, error, state, controls } = list;
   const { rows, counts, more, total } = page;
@@ -88,7 +88,15 @@ export default function OrderList({ title, editor }) {
 
   return (
     <div className="ss-page d7">
-      <h1>{title} dashboard</h1>
+      {tabs ? (
+        <div className="wk-top">
+          <h1>{title}</h1>
+          {tabs}
+        </div>
+      ) : (
+        <h1>{title} dashboard</h1>
+      )}
+      {children}
       <div className="d7-cards" role="group" aria-label="Filter by status">
         {cards.map(([v, label, Icon]) => (
           <button

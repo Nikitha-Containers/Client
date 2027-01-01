@@ -2,6 +2,7 @@ import ListAlt from "@mui/icons-material/ListAlt";
 import PrecisionManufacturingOutlined from "@mui/icons-material/PrecisionManufacturingOutlined";
 import Schedule from "@mui/icons-material/Schedule";
 import { useMediaQuery } from "@mui/material";
+import MachineStops from "./MachineStops";
 import "./machineCalendar.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePlanningData } from "../../../../API/usePlanningData";
@@ -99,7 +100,8 @@ const useDynamicMachines = () => {
   return { machineList, machineColors, loading };
 };
 
-function MachineCalendar() {
+// Shifts of a week, month or year.
+function LongView({ children }) {
   const [range, setRange] = useState(null);
   const datesSet = React.useCallback(({ start, end }) => {
     setRange(
@@ -184,7 +186,7 @@ function MachineCalendar() {
       <div className="mc-root">
         {/* Header */}
         <div className="mc-header">
-          <h1>Machine calendar</h1>
+          {children}
           <div className="mc-legend">
             {Object.entries(machineColors).map(([name, color]) => (
               <span key={name} className="mc-legend-pill">
@@ -302,4 +304,31 @@ function MachineCalendar() {
   );
 }
 
-export default MachineCalendar;
+export default function MachineCalendar() {
+  const [long, setLong] = useState(false);
+  const Page = long ? LongView : MachineStops;
+  return (
+    <Page>
+      <header className="d7-head pb-title">
+        <h1>Machine calendar</h1>
+        <div className="pb-per">
+          <span role="group" aria-label="View">
+            {[
+              ["Day and stops", false],
+              ["Month view", true],
+            ].map(([name, value]) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={long === value}
+                onClick={() => setLong(value)}
+              >
+                {name}
+              </button>
+            ))}
+          </span>
+        </div>
+      </header>
+    </Page>
+  );
+}

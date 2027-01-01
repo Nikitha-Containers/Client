@@ -4,7 +4,8 @@ import server from "../../../../server/server";
 import { todayIST } from "./SyncDays";
 
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
-const dayOf = (v) => new Date(+new Date(v) + 19800000).toISOString().slice(0, 10);
+const dayOf = (v) =>
+  new Date(+new Date(v) + 19800000).toISOString().slice(0, 10);
 const date = (v, time) =>
   v
     ? new Date(v).toLocaleString("en-GB", {
@@ -21,7 +22,9 @@ const date = (v, time) =>
 
 function Due({ row }) {
   const late = row.late
-    ? Math.round((Date.parse(todayIST()) - Date.parse(dayOf(row.due_date))) / 86400000)
+    ? Math.round(
+        (Date.parse(todayIST()) - Date.parse(dayOf(row.due_date))) / 86400000,
+      )
     : 0;
   return (
     <>
@@ -77,7 +80,15 @@ function Stage({ row, stages, show }) {
   );
 }
 
-export function LineTable({ rows, stages, view, show, change, openOrder, grouped }) {
+export function LineTable({
+  rows,
+  stages,
+  view,
+  show,
+  change,
+  openOrder,
+  grouped,
+}) {
   return (
     <table className={"ss-lines" + (grouped ? " grouped" : "")}>
       <thead>

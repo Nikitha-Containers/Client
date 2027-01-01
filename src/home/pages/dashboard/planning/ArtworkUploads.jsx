@@ -108,9 +108,7 @@ function Table({ rows, setFiles, setManaging }) {
                     type="button"
                     className="ss-link"
                     aria-label={"View artwork of " + name}
-                    onClick={() =>
-                      setFiles([{ ...r.artwork, label: name }])
-                    }
+                    onClick={() => setFiles([{ ...r.artwork, label: name }])}
                   >
                     View
                   </button>
@@ -119,9 +117,7 @@ function Table({ rows, setFiles, setManaging }) {
                   type="button"
                   className="ss-link"
                   aria-label={
-                    (r.artwork ? "Change" : "Upload") +
-                    " artwork of " +
-                    name
+                    (r.artwork ? "Change" : "Upload") + " artwork of " + name
                   }
                   onClick={() => setManaging(r.id)}
                 >
@@ -227,19 +223,19 @@ export default function ArtworkUploads() {
     }
   }
   const pages = (
-      <TablePagination
-        component="div"
-        labelRowsPerPage="Lines"
-        count={snapshot.count}
-        page={Math.min(
-          query.page - 1,
-          Math.max(0, Math.ceil(snapshot.count / query.size) - 1),
-        )}
-        rowsPerPage={query.size}
-        rowsPerPageOptions={[10, 25, 50, 100]}
-        onPageChange={(_, n) => board.setPage(n + 1)}
-        onRowsPerPageChange={(e) => board.setSize(Number(e.target.value))}
-      />
+    <TablePagination
+      component="div"
+      labelRowsPerPage="Lines"
+      count={snapshot.count}
+      page={Math.min(
+        query.page - 1,
+        Math.max(0, Math.ceil(snapshot.count / query.size) - 1),
+      )}
+      rowsPerPage={query.size}
+      rowsPerPageOptions={[10, 25, 50, 100]}
+      onPageChange={(_, n) => board.setPage(n + 1)}
+      onRowsPerPageChange={(e) => board.setSize(Number(e.target.value))}
+    />
   );
 
   return (

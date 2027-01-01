@@ -40,6 +40,7 @@ function MachineConfig() {
     machine_name: "",
     machine_type: "",
     sheets_per_hour: "",
+    colours_per_run: 1,
   });
 
   const [snackbar, setSnackbar] = useState({
@@ -79,6 +80,7 @@ function MachineConfig() {
       machine_name: "",
       machine_type: "",
       sheets_per_hour: "",
+      colours_per_run: 1,
     });
     setOpenDialog(true);
   };
@@ -124,6 +126,10 @@ function MachineConfig() {
         machine_name: formValues.machine_name,
         machine_type: formValues.machine_type,
         sheets_per_hour: Number(formValues.sheets_per_hour),
+        colours_per_run:
+          formValues.machine_type === "printing"
+            ? Number(formValues.colours_per_run) || 1
+            : 1,
       };
 
       if (isEdit) {
@@ -151,6 +157,7 @@ function MachineConfig() {
       machine_name: row.machine_name,
       machine_type: row.machine_type,
       sheets_per_hour: row.sheets_per_hour,
+      colours_per_run: row.colours_per_run || 1,
     });
     setOpenDialog(true);
   };
@@ -183,6 +190,12 @@ function MachineConfig() {
     {
       accessorKey: "sheets_per_hour",
       header: "Sheets / Hour",
+    },
+    {
+      id: "colours_per_run",
+      header: "Colours in one run",
+      accessorFn: (m) =>
+        m.machine_type === "printing" ? m.colours_per_run || 1 : "–",
     },
     {
       accessorKey: "actions",
@@ -266,6 +279,20 @@ function MachineConfig() {
                 value={formValues.sheets_per_hour}
                 onChange={handleChange}
               />
+            {formValues.machine_type === "printing" && (
+              <TextField
+                label="Colours in one run"
+                select
+                fullWidth
+                size="small"
+                name="colours_per_run"
+                value={formValues.colours_per_run}
+                onChange={handleChange}
+              >
+                <MenuItem value={1}>1 colour</MenuItem>
+                <MenuItem value={2}>2 colours</MenuItem>
+              </TextField>
+            )}
           </div>
         </DialogContent>
 

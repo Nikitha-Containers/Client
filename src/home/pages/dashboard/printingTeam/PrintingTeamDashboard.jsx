@@ -1,5 +1,10 @@
-import OrderList from "../OrderList";
+import Coming from "../work/Coming";
+import TeamDashboard from "../work/TeamDashboard";
 
 export default function PrintingTeamDashboard() {
-  return <OrderList title="Printing" editor="/edit_printingteam" />;
+  return (
+    <TeamDashboard team="printingteam" editor="/edit_printingteam">
+      <Coming title="Printing" />
+    </TeamDashboard>
+  );
 }
